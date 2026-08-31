@@ -1,0 +1,191 @@
+// VeriMatrix AI - PostgreSQL Prisma Database Schema
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STUDENT
+  RECRUITER
+  INSTITUTION_ADMIN
+  SYSTEM_ADMIN
+}
+
+enum CredentialStatus {
+  VERIFIED
+  SUSPICIOUS
+  INVALID
+  REVOKED
+}
+
+enum TransferStatus {
+  PENDING
+  ACCEPTED
+  ACCEPTED_CONVERTED
+  DUPLICATE_CREDIT
+  REJECTED_PREREQUISITE_MISMATCH
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  role          Role      @default(STUDENT)
+  didUri        String?   @unique
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  credentials   Credential[]
+  auditLogs     AuditLog[]
+
+  @@index([email])
+  @@index([didUri])
+}
+
+model Institution {
+  id                 String       @id @default(uuid())
+  institutionCode    String       @unique
+  name               String
+  shortName          String
+  country            String
+  accreditationBody  String
+  didUri             String       @unique
+  publicKey          String
+  reputationScore    Float        @default(99.0)
+  isActive           Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  users              User[]
+  issuedCredentials  Credential[]
+  merkleRoots        MerkleRoot[]
+  sourceTransfers    TransferEvaluation[] @relation("SourceInstitution")
+  targetTransfers    TransferEvaluation[] @relation("TargetInstitution")
+
+  @@index([institutionCode])
+  @@index([didUri])
+}
+
+model Credential {
+  id               String           @id @default(uuid())
+  credentialId     String           @unique // e.g. VM-2026-001
+  studentId        String
+  student          User             @relation(fields: [studentId], references: [id])
+  institutionId    String
+  institution      Institution      @relation(fields: [institutionId], references: [id])
+  degreeTitle      String
+  major            String
+  gpa              Float
+  graduationDate   DateTime
+  serialNumber     String           @unique
+  canonicalHash    String           // SHA-256 hash of credential JSON
+  merkleRootHash   String           // Root commitment on trust ledger
+  ipfsCid          String
+  digitalSignature String
+  status           CredentialStatus @default(VERIFIED)
+  isRevoked        Boolean          @default(false)
+  revocationReason String?
+  revokedAt        DateTime?
+  issuedAt         DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  courses          CourseRecord[]
+  verifications    VerificationRequest[]
+  transferEvaluations TransferEvaluation[]
+
+  @@index([credentialId])
+  @@index([canonicalHash])
+  @@index([merkleRootHash])
+  @@index([status])
+}
+
+model CourseRecord {
+  id           String     @id @default(uuid())
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  courseCode   String
+  courseName   String
+  credits      Float
+  grade        String
+  semester     String?
+
+  @@index([credentialId])
+}
+
+model MerkleRoot {
+  id              String      @id @default(uuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id])
+  merkleRootHash  String      @unique
+  cohortName      String
+  totalLeaves     Int
+  treeDepth       Int
+  blockHeight     BigInt
+  transactionRef  String
+  anchoredAt      DateTime    @default(now())
+
+  @@index([merkleRootHash])
+}
+
+model VerificationRequest {
+  id                 String           @id @default(uuid())
+  credentialId       String
+  credential         Credential       @relation(fields: [credentialId], references: [id])
+  verifierOrg        String
+  overallStatus      CredentialStatus
+  veriScore          Float
+  cryptoMatch        Boolean
+  signatureValid     Boolean
+  merkleValid        Boolean
+  forensicAnomalyRisk String          // LOW | HIGH | CRITICAL
+  elaHeatmapUrl      String?
+  aiReasoning        String           @db.Text
+  verifiedAt         DateTime         @default(now())
+
+  @@index([credentialId])
+  @@index([verifierOrg])
+  @@index([verifiedAt])
+}
+
+model TransferEvaluation {
+  id                   String         @id @default(uuid())
+  credentialId         String
+  credential           Credential     @relation(fields: [credentialId], references: [id])
+  sourceInstitutionId  String
+  sourceInstitution    Institution    @relation("SourceInstitution", fields: [sourceInstitutionId], references: [id])
+  targetInstitutionId  String
+  targetInstitution    Institution    @relation("TargetInstitution", fields: [targetInstitutionId], references: [id])
+  sourceCourse         String
+  sourceCredits        Float
+  targetCourse         String
+  targetCredits        Float
+  syllabusMatchScore   Float
+  status               TransferStatus @default(PENDING)
+  evaluationReason     String         @db.Text
+  evaluatedAt          DateTime       @default(now())
+
+  @@index([credentialId])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  action      String
+  entityType  String
+  entityId    String
+  ipAddress   String?
+  details     Json?
+  timestamp   DateTime @default(now())
+
+  @@index([entityId])
+  @@index([action])
+  @@index([timestamp])
+}
