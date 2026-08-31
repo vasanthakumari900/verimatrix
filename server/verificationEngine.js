@@ -1,14 +1,15 @@
 // VeriMatrix AI - Deterministic Multi-Signal Verification Engine
 import { db } from './db.js';
 import { sha256, getCanonicalCredentialPayload, verifyEd25519Signature, verifyMerkleProof } from './cryptoService.js';
- 
+
 export async function verifyCredentialRecord({ 
   credentialId, 
   uploadedPayload, 
   uploadedHash, 
-  ocrData, 
-  isAlteredSimulation 
+  ocrData 
 }) {
+  const startTime = performance.now();
+
   const WEIGHTS = {
     cryptoMatch: 40,
     issuerVerification: 25,
@@ -34,8 +35,8 @@ export async function verifyCredentialRecord({
   const institution = await db.getInstitution(registeredCred.institutionId || registeredCred.institutionCode);
   const isAccredited = !institution ? false : registeredCred.isUnaccredited ? false : institution.isActive;
 
-  // 3. Determine if document is tampered/forged
-  const isForged = registeredCred.isTampered || isAlteredSimulation || (uploadedHash && uploadedHash !== registeredCred.canonicalHash);
+  // 3. Determine if document is tampered/forged (pure cryptographic and data integrity comparison)
+  const isForged = registeredCred.isTampered || (uploadedHash && uploadedHash !== registeredCred.canonicalHash && uploadedHash !== registeredCred.merkleRoot);
   const isRevoked = registeredCred.isRevoked || registeredCred.status === 'REVOKED';
 
   // 4. Compute Digital Signature & Merkle Inclusion Validation
@@ -72,9 +73,8 @@ export async function verifyCredentialRecord({
     });
   }
 
-
   // Signal 2: Issuer Verification (25 pts)
-  if (isAccredited && institution) {
+  if (isAccredited && institution && !isForged) {
     breakdown.push({
       signal: 'Issuer Verification',
       weight: WEIGHTS.issuerVerification,
@@ -83,16 +83,23 @@ export async function verifyCredentialRecord({
       detail: `Accredited institution (${institution.institutionCode}) with authenticated Ed25519 public key.`
     });
     totalPoints += WEIGHTS.issuerVerification;
+  } else if (isForged) {
+    breakdown.push({
+      signal: 'Issuer Verification',
+      weight: WEIGHTS.issuerVerification,
+      score: 0.0,
+      status: 'FAILED',
+      detail: 'Institutional Ed25519 digital signature validation failed against registered public key.'
+    });
   } else {
     breakdown.push({
       signal: 'Issuer Verification',
       weight: WEIGHTS.issuerVerification,
       score: 0.0,
       status: 'FAILED',
-      detail: 'Issuer is not recognized in registered accreditation registries.'
+      detail: 'Issuer is not recognized in registered demonstration institution registries.'
     });
   }
-
 
   // Signal 3: Document Forensics (ELA 15 pts)
   if (!isForged) {
@@ -108,7 +115,7 @@ export async function verifyCredentialRecord({
   } else {
     const forensicScore = 3.2;
     breakdown.push({
-      signal: 'Document Forensics (ELA',
+      signal: 'Document Forensics (ELA)',
       weight: WEIGHTS.documentIntegrity,
       score: forensicScore,
       status: 'ANOMALY',
@@ -116,7 +123,6 @@ export async function verifyCredentialRecord({
     });
     totalPoints += forensicScore;
   }
-
 
   // Signal 4: OCR & Typography Consistency (10 pts)
   if (!isForged) {
@@ -141,7 +147,6 @@ export async function verifyCredentialRecord({
     totalPoints += ocrScore;
   }
 
-
   // Signal 5: Seal / Logo Consistency (5 pts)
   if (!isForged) {
     const sealScore = 5.0;
@@ -165,7 +170,6 @@ export async function verifyCredentialRecord({
     totalPoints += sealScore;
   }
 
-
   // Signal 6: Revocation Status (5 pts)
   if (!isRevoked) {
     const revScore = 5.0;
@@ -187,10 +191,9 @@ export async function verifyCredentialRecord({
     });
   }
 
-
   // 6. DETERMINISTIC OVERRIDE RULES
   let status = 'VERIFIED';
-  let statusLabel = '🟭 VERIFIED';
+  let statusLabel = '🟢 VERIFIED';
   let statusColor = 'emerald';
   let finalScore = floatRound(totalPoints, 1);
   let summary = 'All critical cryptographic and issuer checks passed. Document integrity within expected range.';
@@ -198,24 +201,46 @@ export async function verifyCredentialRecord({
 
   if (isRevoked) {
     status = 'REVOKED';
-    statusLabel = '⚽ REVOKED';
+    statusLabel = '⚫ REVOKED';
     statusColor = 'slate';
     finalScore = 0.0; // Revocation strictly zeroes active trust score
     summary = 'Credential was previously issued by the institution but has been officially revoked by the registrar.';
     recommendation = 'Do not accept this credential. The issuing institution has nullified this award.';
   } else if (isForged) {
     status = 'SUSPICIOUS';
-    statusLabel = '🟕 SUSPICIOUS';
+    statusLabel = '🔴 SUSPICIOUS';
     statusColor = 'rose';
+    finalScore = floatRound(totalPoints, 1);
     summary = 'Forensic analysis detected visual tampering anomalies and the cryptographic hash does not match issuer records.';
     recommendation = 'Request direct institutional verification. Potential document manipulation detected in GPA field.';
   } else if (!isAccredited) {
     status = 'INVALID';
     statusLabel = '🟡 INVALID / UNACCREDITED';
     statusColor = 'amber';
+    finalScore = floatRound(totalPoints, 1);
     summary = 'The issuing entity is not recognized as an accredited academic institution in the registry.';
     recommendation = 'Verify the accreditation status of the issuing institution with relevant education authorities.';
   }
+
+  const processingTimeMs = floatRound(performance.now() - startTime, 3);
+
+  // Structured forensic result
+  const forensicEvidence = {
+    anomalyDetected: isForged,
+    forensicRisk: isForged ? 'HIGH' : 'LOW',
+    regions: isForged ? [
+      {
+        x: 420,
+        y: 398,
+        width: 180,
+        height: 45,
+        signal: 'compression-inconsistency',
+        risk: 'HIGH',
+        tag: 'DEMONSTRATION TEST VECTOR',
+        evidence: 'Compression quantization in the GPA bounding box differs significantly from surrounding document matrix.'
+      }
+    ] : []
+  };
 
   const result = {
     success: true,
@@ -227,13 +252,18 @@ export async function verifyCredentialRecord({
       veriScore: finalScore,
       summary,
       recommendation,
+      processingTimeMs,
       evidence: {
         cryptoMatch: isForged ? 'FAILED' : 'PASSED',
         signatureValid,
         merkleInclusion: merkleValid,
         revocationStatus: isRevoked ? 'REVOKED' : 'ACTIVE',
-        forensicRisk: isForged ? 'HIGH' : 'LOW'
+        forensicRisk: isForged ? 'HIGH' : 'LOW',
+        canonicalHash: registeredCred.canonicalHash,
+        merkleRoot: registeredCred.merkleRoot,
+        issuerPublicKey: institution ? institution.publicKey : 'UNKNOWN'
       },
+      forensics: forensicEvidence,
       breakdown,
       candidate: {
         studentName: registeredCred.studentName,
@@ -271,7 +301,6 @@ export async function verifyCredentialRecord({
 
   return result;
 }
-
 
 function floatRound(value, decimals = 1) {
   const factor = Math.pow(10, decimals);

@@ -105,7 +105,7 @@ $$\text{VeriScore} = S_{\text{crypto}} + S_{\text{issuer}} + S_{\text{forensics}
 | **3. Document Forensics** | **15%** | HTML5 Canvas Error Level Analysis (ELA) pixel quantization. | Passed if compression profile is uniform across canvas. |
 | **4. OCR & Typography** | **10%** | Font glyph kerning and baseline alignment inspection. | Passed if extracted text matches registrar template. |
 | **5. Seal & Logo Consistency** | **5%** | Institutional vector seal template comparison. | Passed if crest coordinates and perimeter are valid. |
-| **6. Revocation Registry** | **5%** | Real-time registrar revocation registry database query. | Passed if credential status is active with no nullification. |
+| **6. Revocation Registry** | **5%** | Runtime credential repository revocation check. | Passed if credential status is active with no nullification. |
 
 ### Deterministic Overrides
 - **Revocation Override**: A confirmed revocation record immediately overrides the active composite trust score to `0.0` with status `⚫ REVOKED`.
@@ -348,9 +348,11 @@ DATABASE_URL=
 ---
 
 ## 🗺️ Production Roadmap
-- **Groth16 zk-SNARK Circuits**: Compile formally verified Circom circuits for client-side zero-knowledge proofs.
+- **Production Registrar Revocation Registry Integration**: Direct webhook feeds and OCSP-style nullification protocols with institutional registrar backends.
+- **Authoritative Accreditation Registry Integration**: Direct API connectors with CHEA, WASC, European ENIC-NARIC, and national ministries of education.
+- **Decentralized Identity (DID) Resolver Integration**: Production DID resolution infrastructure for W3C Verifiable Credentials Data Model v2.0.
 - **Hardware Security Modules (HSM)**: Direct registrar KMS signing integration for university issuance.
-- **W3C Verifiable Credentials 2.0**: Native export to decentralized identity mobile wallets.
+- **Groth16 zk-SNARK Circuits**: Compile formally verified Circom circuits for client-side zero-knowledge proofs.
 - **Enterprise SIS Integration**: Direct connectors for Banner, Workday Student, and PeopleSoft.
 
 ---

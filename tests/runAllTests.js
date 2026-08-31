@@ -10,6 +10,7 @@ try {
   await import('./scoring.test.js');
   await import('./verification.test.js');
   await import('./transfer.test.js');
+  await import('./credibilityPatch.test.js');
   await import('./benchmark.js');
 
   console.log(`
