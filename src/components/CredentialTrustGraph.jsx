@@ -70,7 +70,7 @@ export default function CredentialTrustGraph({ currentCredential }) {
         title: "Self-Sovereign Identity Passport",
         details: [
           { label: "Student DID", value: currentCredential.studentDid },
-          { label: "Connected Institutions", value: currentCredential.isMultiInstitution ? "3 Institutions (Stanford, Berkeley, MIT)" : "1 Institution" },
+          { label: "Connected Institutions", value: currentCredential.isMultiInstitution ? "3 Institutions (Meridian, Northstar, Apex)" : "1 Institution" },
           { label: "Selective Disclosure", value: "Zero-Knowledge Demonstration Prototype Enabled" },
           { label: "Revocation Status", value: currentCredential.isRevoked ? "REVOKED ON LEDGER" : "ACTIVE (Unrevoked)" }
         ]

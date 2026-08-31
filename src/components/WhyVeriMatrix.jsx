@@ -69,7 +69,7 @@ export default function WhyVeriMatrix() {
             </div>
             <div className="flex items-center gap-3 text-emerald-300 font-bold">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-slate-950">4</span>
-              <span>Sub-150ms Deterministic VeriScore & Audit PDF</span>
+              <span>Deterministic VeriScore & Audit PDF</span>
             </div>
           </div>
 

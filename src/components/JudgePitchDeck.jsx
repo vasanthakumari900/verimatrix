@@ -17,7 +17,7 @@ export default function JudgePitchDeck({ onJumpToDemo }) {
         "Multi-Signal Verification Protocol: Perceptual AI Forensics + SHA-256 Merkle Proofs + Issuer Registries.",
         "Engineered for credentials originating across multiple universities, transfer credits, and physical scans."
       ],
-      highlight: "Multi-Signal Evidence • Sub-150ms Latency • Privacy-Preserving Architecture",
+      highlight: "Multi-Signal Evidence • Deterministic Latency • Privacy-Preserving Architecture",
       speakerNotes: "Start with high conviction: Academic credential verification becomes difficult when employers and institutions must validate qualifications originating from multiple universities. VeriMatrix is an explainable trust layer combining forensics and cryptography."
     },
     {
@@ -37,7 +37,7 @@ export default function JudgePitchDeck({ onJumpToDemo }) {
     {
       id: 3,
       title: "The Solution: Multi-Signal Verification",
-      subtitle: "Six Independent Forms of Verification Evidence",
+      subtitle: "Six Verification Signals",
       badge: "Architecture",
       bullets: [
         "1. Cryptographic Integrity: SHA-256 Merkle proofs confirm inclusion in registered university cohorts.",
@@ -57,10 +57,10 @@ export default function JudgePitchDeck({ onJumpToDemo }) {
       badge: "30-Sec WOW Demo",
       bullets: [
         "Demonstration Vector: Alex Miller's Meridian Tech transcript visually displays GPA '3.92'.",
-        "Client-Side ELA Engine: Computes JPEG quantization differentials in under 150ms.",
+        "Client-Side ELA Engine: Computes JPEG quantization differentials using client-side canvas analysis.",
         "The altered GPA coordinates [420, 398] glow in crimson, and the SHA-256 Merkle root fails against the registrar's ledger."
       ],
-      highlight: "Altered 3.92 GPA detected and flagged against registered 2.45 in sub-150ms.",
+      highlight: "Altered 3.92 GPA detected and flagged against registered 2.45 via ELA and cryptographic hash mismatch.",
       speakerNotes: "Trigger the forgery demo. Drag the split slider across the transcript to show the judge the glowing red tamper hotspot."
     },
     {
@@ -82,7 +82,7 @@ export default function JudgePitchDeck({ onJumpToDemo }) {
       subtitle: "Screening for High-Volume Academic & HR Audits",
       badge: "Enterprise Scale",
       bullets: [
-        "Recruiter Bulk Radar: Processes 50+ applicant documents simultaneously.",
+        "Recruiter Bulk Radar: Audits applicant cohorts across all verification signals simultaneously.",
         "Instant Risk Classification: Verified Authentic, Suspicious / Tampered, Revoked, or Unaccredited.",
         "1-Click PDF Audit Report: Downloadable tamper-evident verification certificates for compliance archives."
       ],

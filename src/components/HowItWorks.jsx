@@ -69,14 +69,14 @@ export default function HowItWorks() {
     {
       category: "Institutional Ledger",
       implemented: "Registrar batch Merkle commit engine, credential nullification / revocation switchboard",
-      prototype: "Prototype Trust Ledger demonstration environment with simulated block headers",
-      future: "Multi-institutional consortium network integration with zero gas enterprise relayers"
+      prototype: "Prototype Trust Ledger demonstration environment with cryptographic root commitments",
+      future: "Multi-institutional consortium network integration with high-throughput institutional registrar nodes"
     },
     {
       category: "Accreditation & Registry",
       implemented: "Multi-university schema validation, DID identity structure, transfer credit curriculum mapping",
-      prototype: "Demonstration registry dataset (MIT, Stanford, Oxford, Berkeley, ETH Zurich, IIT Delhi)",
-      future: "Direct REST API webhooks with CHEA, WASC, European ENIC-NARIC, and Ministry of Education databases"
+      prototype: "Demonstration registry dataset (Northstar Institute of Tech, Meridian Technical University, Aura State, Apex Polytech, Grandview University)",
+      future: "Direct REST API webhooks with accreditation registries and national higher education databases"
     }
   ];
 
