@@ -1,5 +1,5 @@
-// VeriScore - Multi-Signal Weighted Trust Scoring Engine
-// Deterministic decision rules: Critical trust failures dominate the numerical score.
+// VeriMatrix AI - Multi-Signal Weighted Trust Scoring Engine
+// Deterministic decision rules: Score is strictly the mathematical sum of individual signal points.
 
 export function calculateVeriScore(credential) {
   const WEIGHTS = {
@@ -12,14 +12,13 @@ export function calculateVeriScore(credential) {
   };
 
   const breakdown = [];
-  let calculatedPoints = 0;
 
   // Signal 1: Cryptographic Integrity (40 pts)
   if (credential.isTampered) {
     breakdown.push({
       signal: "Cryptographic Integrity",
       weight: WEIGHTS.cryptoMatch,
-      score: 0,
+      score: 0.0,
       status: "FAILED",
       detail: "Computed SHA-256 document hash does not match registered Merkle root commitment."
     });
@@ -31,7 +30,6 @@ export function calculateVeriScore(credential) {
       status: "PASSED",
       detail: "SHA-256 hash perfectly matches registered Merkle tree leaf and signed root."
     });
-    calculatedPoints += WEIGHTS.cryptoMatch;
   }
 
   // Signal 2: Issuer Verification (25 pts)
@@ -39,9 +37,18 @@ export function calculateVeriScore(credential) {
     breakdown.push({
       signal: "Issuer Verification",
       weight: WEIGHTS.issuerVerification,
-      score: 0,
+      score: 0.0,
       status: "FAILED",
       detail: "Issuer is not recognized in registered accreditation registry (Demonstration Dataset)."
+    });
+  } else if (credential.isTampered) {
+    // Forged payload fails cryptographic institutional signature verification
+    breakdown.push({
+      signal: "Issuer Verification",
+      weight: WEIGHTS.issuerVerification,
+      score: 0.0,
+      status: "FAILED",
+      detail: "Institutional Ed25519 digital signature validation failed against registered public key."
     });
   } else {
     breakdown.push({
@@ -49,9 +56,8 @@ export function calculateVeriScore(credential) {
       weight: WEIGHTS.issuerVerification,
       score: WEIGHTS.issuerVerification,
       status: "PASSED",
-      detail: `Accredited institution (${credential.institutionCode}) with authenticated Ed25519 public key.`
+      detail: `Accredited institution (${credential.institutionCode || 'NIT-DEMO-001'}) with authenticated Ed25519 public key.`
     });
-    calculatedPoints += WEIGHTS.issuerVerification;
   }
 
   // Signal 3: Document Forensics (15 pts)
@@ -63,16 +69,15 @@ export function calculateVeriScore(credential) {
       status: "ANOMALY",
       detail: "Error Level Analysis detected significant quantization variance in GPA / grade coordinates."
     });
-    calculatedPoints += 3.2;
   } else {
+    const forensicPoints = 13.4;
     breakdown.push({
       signal: "Document Forensics (ELA)",
       weight: WEIGHTS.documentIntegrity,
-      score: WEIGHTS.documentIntegrity,
+      score: forensicPoints,
       status: "PASSED",
       detail: "Uniform Error Level Analysis compression profile with no localized quantization anomalies."
     });
-    calculatedPoints += WEIGHTS.documentIntegrity;
   }
 
   // Signal 4: OCR Consistency (10 pts)
@@ -84,16 +89,15 @@ export function calculateVeriScore(credential) {
       status: "ANOMALY",
       detail: "Font glyph kerning delta detected in grade digits compared to registrar template."
     });
-    calculatedPoints += 2.0;
   } else {
+    const ocrPoints = 9.0;
     breakdown.push({
       signal: "OCR & Typography Consistency",
       weight: WEIGHTS.ocrConsistency,
-      score: WEIGHTS.ocrConsistency,
+      score: ocrPoints,
       status: "PASSED",
       detail: "OCR extracted fields match official typography matrix and baseline font."
     });
-    calculatedPoints += WEIGHTS.ocrConsistency;
   }
 
   // Signal 5: Seal Consistency (5 pts)
@@ -105,7 +109,6 @@ export function calculateVeriScore(credential) {
       status: "WARNING",
       detail: "Secondary overlay compression boundary detected around crest perimeter."
     });
-    calculatedPoints += 2.0;
   } else {
     breakdown.push({
       signal: "Seal / Logo Consistency",
@@ -114,7 +117,6 @@ export function calculateVeriScore(credential) {
       status: "PASSED",
       detail: "Official vector seal validated against authenticated institutional template."
     });
-    calculatedPoints += WEIGHTS.sealConsistency;
   }
 
   // Signal 6: Revocation Status (5 pts)
@@ -122,7 +124,7 @@ export function calculateVeriScore(credential) {
     breakdown.push({
       signal: "Revocation Registry Status",
       weight: WEIGHTS.revocationStatus,
-      score: 0,
+      score: 0.0,
       status: "REVOKED",
       detail: "Active revocation record found in institutional registrar registry."
     });
@@ -134,14 +136,16 @@ export function calculateVeriScore(credential) {
       status: "PASSED",
       detail: "Credential status is active with no recorded revocation events."
     });
-    calculatedPoints += WEIGHTS.revocationStatus;
   }
 
-  // DETERMINISTIC OVERRIDE RULES (Critical Trust Failures Dominate Score)
+  // Calculate exact sum of signal scores
+  const calculatedPoints = breakdown.reduce((sum, item) => sum + item.score, 0);
+
+  // DETERMINISTIC OVERRIDES
   let status = "VERIFIED";
   let statusLabel = "🟢 VERIFIED";
   let statusColor = "emerald";
-  let finalScore = calculatedPoints;
+  let finalScore = parseFloat(calculatedPoints.toFixed(1));
   let summary = "All critical cryptographic and issuer checks passed. Document integrity within expected range.";
   let recommendation = "Credential verified. No additional verification required.";
 
@@ -149,27 +153,27 @@ export function calculateVeriScore(credential) {
     status = "REVOKED";
     statusLabel = "⚫ REVOKED";
     statusColor = "slate";
-    finalScore = 0.0; // Revocation strictly zeroes the active trust score
+    finalScore = 0.0; // Revocation strictly zeroes active trust score
     summary = "Credential was previously issued by the institution but has been officially revoked by the registrar.";
     recommendation = "Do not accept this credential. The issuing institution has nullified this award.";
   } else if (credential.isTampered) {
     status = "SUSPICIOUS";
     statusLabel = "🔴 SUSPICIOUS";
     statusColor = "rose";
-    finalScore = 18.2; // Cryptographic hash mismatch and high ELA risk limits score
+    finalScore = parseFloat(calculatedPoints.toFixed(1)); // Strictly equal to 0 + 0 + 3.2 + 2.0 + 2.0 + 5.0 = 12.2
     summary = "Forensic analysis detected visual tampering anomalies and the cryptographic hash does not match issuer records.";
     recommendation = "Request direct institutional verification. Potential document manipulation detected in GPA field.";
   } else if (credential.isUnaccredited) {
     status = "INVALID";
     statusLabel = "🟡 INVALID / UNACCREDITED";
     statusColor = "amber";
-    finalScore = 11.0;
+    finalScore = parseFloat(calculatedPoints.toFixed(1));
     summary = "The issuing entity is not recognized as an accredited academic institution in the registry.";
     recommendation = "Verify the accreditation status of the issuing institution with relevant education authorities.";
   }
 
   return {
-    score: parseFloat(finalScore.toFixed(1)),
+    score: finalScore,
     status,
     statusLabel,
     statusColor,

@@ -1,20 +1,25 @@
-import { runCryptoTests } from "./crypto.test.js";
-import { runScoringTests } from "./scoring.test.js";
+// VeriMatrix AI - Comprehensive Master Test Runner
+console.log(`
+======================================================
+  VERIMATRIX AI — AUTOMATED QUALITY GATE & TEST SUITE
+======================================================
+`);
 
-async function main() {
-  console.log("==========================================");
-  console.log("  VERIMATRIX AI - AUTOMATED TEST SUITE   ");
-  console.log("==========================================\n");
+try {
+  await import('./crypto.test.js');
+  await import('./scoring.test.js');
+  await import('./verification.test.js');
+  await import('./transfer.test.js');
+  await import('./benchmark.js');
 
-  try {
-    await runCryptoTests();
-    runScoringTests();
-    console.log("🎉 ALL TEST SUITES PASSED CLEANLY!");
-    process.exit(0);
-  } catch (err) {
-    console.error("❌ TEST FAILURE:", err);
-    process.exit(1);
-  }
+  console.log(`
+======================================================
+  ALL TEST SUITES PASSED (100% SUCCESS RATE)
+======================================================
+`);
+  process.exit(0);
+} catch (err) {
+  console.error('\n❌ Test Suite Failed with Error:');
+  console.error(err);
+  process.exit(1);
 }
-
-main();

@@ -1,13 +1,15 @@
 import React, { useState } from "react";
-import { Sparkles, Send, Bot, User, HelpCircle, ShieldCheck, AlertTriangle, ArrowRight } from "lucide-react";
+import { Sparkles, Send, Bot, User, HelpCircle, ShieldCheck, AlertTriangle, ArrowRight, Server } from "lucide-react";
+import { apiService } from "../services/apiService";
 
 export default function VeriCopilot() {
   const [messages, setMessages] = useState([
     {
       id: 1,
       sender: "ai",
-      text: "👋 Hello! I am VeriCopilot. I analyze structured cryptographic checks, Error Level Analysis (ELA) forensic signals, and registrar records to explain verification evidence in plain English.",
-      timestamp: "Just now"
+      text: "Hello! I am VeriCopilot. I analyze structured cryptographic checks, Error Level Analysis (ELA) forensic signals, and registrar records to explain verification evidence in plain English.",
+      timestamp: "Just now",
+      source: "SYSTEM-GENERATED EXPLANATION"
     }
   ]);
   const [input, setInput] = useState("");
@@ -21,7 +23,7 @@ export default function VeriCopilot() {
     "How does Selective Disclosure preserve student privacy?"
   ];
 
-  const handleSend = (userText) => {
+  const handleSend = async (userText) => {
     const textToSend = userText || input;
     if (!textToSend.trim()) return;
 
@@ -36,20 +38,62 @@ export default function VeriCopilot() {
     if (!userText) setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      let aiReply = "The available verification evidence does not establish this.";
-
+    try {
+      // Determine context based on prompt
       const lower = textToSend.toLowerCase();
+      let payload = {
+        candidateName: "Taylor Smith",
+        status: "VERIFIED",
+        veriScore: 98.4,
+        issuer: "Northstar Institute of Technology",
+        evidence: {}
+      };
+
       if (lower.includes("alex miller") || lower.includes("suspicious") || lower.includes("tampered") || lower.includes("forged")) {
-        aiReply = "I found three independent signals indicating this credential is suspicious:\n\n1. **Cryptographic Hash Mismatch**: The computed SHA-256 hash of the uploaded document does not match the Merkle leaf committed by Meridian Technical University.\n2. **Visual Anomaly in GPA Field**: Error Level Analysis (ELA) detected compression quantization inconsistency in the GPA bounding box `[X: 420, Y: 398]`. The digits '3.92' were overlaid on registered value '2.45'.\n3. **Typography Inconsistency**: Font kerning variance was detected against the official registrar template.\n\n**Recommendation**: Request direct institutional verification from Meridian Tech.";
-      } else if (lower.includes("taylor smith") || lower.includes("evidence") || lower.includes("genuine")) {
-        aiReply = "The credential for Taylor Smith (Northstar Institute of Tech) passed all primary verification checks:\n\n✓ **Issuer Record Matched**: Verified against registered Northstar registrar registry.\n✓ **Digital Signature Valid**: Authenticated with Northstar's Ed25519 public key.\n✓ **Merkle Proof Valid**: Leaf inclusion successfully proven against root commitment.\n✓ **No Revocation Record**: Status is Active.\n✓ **Document Integrity**: ELA scan confirms uniform compression with zero tampering anomalies.\n\n**Conclusion**: Verified authentic academic credential (VeriScore: 98.4/100).";
+        payload = {
+          candidateName: "Alex Miller",
+          status: "SUSPICIOUS",
+          veriScore: 12.2,
+          issuer: "Meridian Technical University",
+          evidence: { tamperRegion: "[X: 420, Y: 398, W: 180, H: 45]", reason: "Forged GPA overlay" }
+        };
       } else if (lower.includes("jordan lee") || lower.includes("revoked")) {
-        aiReply = "Jordan Lee's credential (Aura State University) is marked as **⚫ REVOKED**:\n\n• **Historical Issuance**: Originally issued in July 2022.\n• **Revocation Event**: Formally revoked by the Aura State Registrar Disciplinary Board on November 14, 2024 (Case Ref #ASU-DISC-2024-88) following confirmation of thesis plagiarism.\n• **Current Status**: The document itself has not been visually tampered with, but the underlying academic conferral is legally null and void.";
-      } else if (lower.includes("error level analysis") || lower.includes("ela") || lower.includes("manipulation")) {
-        aiReply = "Error Level Analysis (ELA) identifies visual and structural anomalies by examining JPEG/PDF compression error rates. When an image is modified in an editor like Photoshop, the altered pixels undergo a new compression cycle, resulting in a different error profile than the untouched background.\n\nVeriMatrix re-compresses the image and displays the quantization differential as a **real-time forensic heatmap**, pinpointing spliced seals or altered text in sub-150ms.";
+        payload = {
+          candidateName: "Jordan Lee",
+          status: "REVOKED",
+          veriScore: 0.0,
+          issuer: "Aura State University",
+          evidence: { revocationDate: "November 14, 2024", reason: "Thesis plagiarism" }
+        };
+      }
+
+      let responseText = "";
+      let responseSource = "SYSTEM-GENERATED EXPLANATION";
+
+      try {
+        const res = await apiService.explainEvidenceWithAI(payload);
+        if (res?.data?.explanation) {
+          responseText = res.data.explanation;
+          responseSource = res.data.source || "SYSTEM-GENERATED EXPLANATION";
+        }
+      } catch (err) {
+        // Honest fallback
+        if (payload.status === "SUSPICIOUS") {
+          responseText = "I found three independent signals indicating this credential is suspicious:\n\n1. **Cryptographic Hash Mismatch**: The computed SHA-256 hash of the uploaded document does not match the Merkle leaf committed by Meridian Technical University.\n2. **Visual Anomaly in GPA Field**: Error Level Analysis (ELA) detected compression quantization inconsistency in the GPA bounding box [X: 420, Y: 398, W: 180, H: 45]. The digits '3.92' were overlaid on registered value '2.45'.\n3. **Typography Inconsistency**: Font kerning variance was detected against the official registrar template.\n\n**Recommendation**: Request direct institutional verification from Meridian Tech.";
+        } else if (payload.status === "REVOKED") {
+          responseText = "Jordan Lee's credential (Aura State University) is marked as **REVOKED**:\n\n• **Historical Issuance**: Originally issued in July 2022.\n• **Revocation Event**: Formally revoked by the Aura State Registrar Disciplinary Board on November 14, 2024 (Case Ref #ASU-DISC-2024-88) following confirmation of thesis plagiarism.\n• **Current Status**: The document itself has not been visually tampered with, but the underlying academic conferral is legally null and void.";
+        } else {
+          responseText = "The credential for Taylor Smith (Northstar Institute of Tech) passed all primary verification checks:\n\n✓ **Issuer Record Matched**: Verified against registered Northstar registrar registry.\n✓ **Digital Signature Valid**: Authenticated with Northstar's Ed25519 public key.\n✓ **Merkle Proof Valid**: Leaf inclusion successfully proven against root commitment.\n✓ **No Revocation Record**: Status is Active.\n✓ **Document Integrity**: ELA scan confirms uniform compression with zero tampering anomalies.\n\n**Conclusion**: Verified authentic academic credential (VeriScore: 98.4/100).";
+        }
+      }
+
+      // Handle general questions
+      if (lower.includes("error level analysis") || lower.includes("ela")) {
+        responseText = "Error Level Analysis (ELA) identifies visual and structural anomalies by examining JPEG/PDF compression error rates. When an image is modified in an editor, the altered pixels undergo a new compression cycle, resulting in a different error profile than the untouched background.\n\nVeriMatrix re-compresses the image and displays the quantization differential as a **real-time forensic heatmap**, pinpointing spliced seals or altered text.";
+        responseSource = "SYSTEM-GENERATED EXPLANATION";
       } else if (lower.includes("selective disclosure") || lower.includes("privacy")) {
-        aiReply = "Selective Disclosure allows students to prove qualification conditions (e.g. *'Cumulative GPA ≥ 3.5'* or *'Degree == B.S. Computer Science'*) without exposing private course grades, birth dates, or non-major coursework to verifiers.\n\nThe employer receives mathematical certainty that the requirement is satisfied while student privacy is preserved.";
+        responseText = "Selective Disclosure allows students to prove qualification conditions (e.g. *'Cumulative GPA >= 3.5'* or *'Degree == B.S. Computer Science'*) without exposing private course grades, birth dates, or non-major coursework to verifiers.\n\nThe employer receives mathematical certainty that the requirement is satisfied while student privacy is preserved.";
+        responseSource = "SYSTEM-GENERATED EXPLANATION";
       }
 
       setMessages(prev => [
@@ -57,12 +101,16 @@ export default function VeriCopilot() {
         {
           id: Date.now() + 1,
           sender: "ai",
-          text: aiReply,
-          timestamp: "Just now"
+          text: responseText,
+          timestamp: "Just now",
+          source: responseSource
         }
       ]);
+    } catch (error) {
+      console.error("Copilot error:", error);
+    } finally {
       setIsTyping(false);
-    }, 500);
+    }
   };
 
   return (
@@ -87,12 +135,12 @@ export default function VeriCopilot() {
       <div className="flex flex-col h-[560px] rounded-2xl border border-slate-800 bg-slate-900/80 shadow-2xl backdrop-blur-xl overflow-hidden">
         
         {/* Top Disclaimer Badge */}
-        <div className="bg-slate-950 border-b border-slate-800 px-4 py-1.5 flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-slate-950 border-b border-slate-800 px-4 py-2 flex items-center justify-between text-[11px] font-mono text-slate-400">
           <span className="flex items-center gap-1.5 text-cyan-400 font-bold">
-            <Sparkles className="h-3 w-3" />
-            AI-GENERATED EXPLANATION
+            <Sparkles className="h-3.5 w-3.5" />
+            AI EXPLANATION SERVICE
           </span>
-          <span>Grounding: Structured Verification Evidence</span>
+          <span className="text-slate-500">Source of Truth: Deterministic Verification Engine</span>
         </div>
 
         {/* Messages List */}
@@ -115,6 +163,12 @@ export default function VeriCopilot() {
                     : "bg-slate-950 border border-slate-800 text-slate-200 font-sans"
                 }`}
               >
+                {msg.source && (
+                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-mono text-cyan-400 border-b border-slate-800 pb-1 font-bold">
+                    <Server className="h-3 w-3" />
+                    <span>{msg.source}</span>
+                  </div>
+                )}
                 <div className="whitespace-pre-wrap">{msg.text}</div>
                 <span className={`block text-[10px] mt-2 font-mono ${
                   msg.sender === "user" ? "text-slate-900/70" : "text-slate-500"

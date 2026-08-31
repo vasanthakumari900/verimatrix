@@ -42,6 +42,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  passport      Passport?
   credentials   Credential[]
   auditLogs     AuditLog[]
 
@@ -66,8 +67,11 @@ model Institution {
   users              User[]
   issuedCredentials  Credential[]
   merkleRoots        MerkleRoot[]
+  digitalSignatures  DigitalSignature[]
   sourceTransfers    TransferEvaluation[] @relation("SourceInstitution")
   targetTransfers    TransferEvaluation[] @relation("TargetInstitution")
+  sourceTransferCredits TransferCredit[] @relation("SourceTransferCredits")
+  targetTransferCredits TransferCredit[] @relation("TargetTransferCredits")
 
   @@index([institutionCode])
   @@index([didUri])
@@ -99,6 +103,14 @@ model Credential {
   courses          CourseRecord[]
   verifications    VerificationRequest[]
   transferEvaluations TransferEvaluation[]
+  documents        CredentialDocument[]
+  claims           CredentialClaim[]
+  forensicResults  ForensicResult[]
+  merkleProofs     MerkleProof[]
+  digitalSignatures DigitalSignature[]
+  revocationRecord Revocation?
+  transferCredits  TransferCredit[]
+  aiAnalyses       AIAnalysis[]
 
   @@index([credentialId])
   @@index([canonicalHash])
@@ -174,6 +186,148 @@ model TransferEvaluation {
   @@index([credentialId])
 }
 
+model CredentialDocument {
+  id           String     @id @default(uuid())
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  fileName     String
+  fileMimeType String
+  fileSizeBytes Int
+  fileHash     String     // SHA-256
+  storageUrl   String?
+  uploadedAt   DateTime   @default(now())
+
+  forensicResults ForensicResult[]
+
+  @@index([credentialId])
+  @@index([fileHash])
+}
+
+model CredentialClaim {
+  id           String     @id @default(uuid())
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  claimType    String     // GPA | DEGREE | GRADUATION_DATE | MAJOR
+  claimValue   String
+  isVerified   Boolean    @default(true)
+  zkProofRef   String?
+  createdAt    DateTime   @default(now())
+
+  @@index([credentialId])
+  @@index([claimType])
+}
+
+model ForensicResult {
+  id                  String             @id @default(uuid())
+  credentialId        String
+  credential          Credential         @relation(fields: [credentialId], references: [id])
+  documentId          String?
+  document            CredentialDocument? @relation(fields: [documentId], references: [id])
+  anomalyDetected     Boolean            @default(false)
+  riskLevel           String             // LOW | MEDIUM | HIGH | CRITICAL
+  elaAverageScore     Float
+  elaPeakScore        Float
+  anomalyRegionsJson  Json?              // [{ x, y, width, height, signal, risk, testVector }]
+  heatmapUrl          String?
+  analyzedAt          DateTime           @default(now())
+
+  @@index([credentialId])
+  @@index([riskLevel])
+}
+
+model MerkleProof {
+  id             String     @id @default(uuid())
+  credentialId   String
+  credential     Credential @relation(fields: [credentialId], references: [id])
+  merkleRootHash String
+  leafHash       String
+  leafIndex      Int
+  proofPathJson  Json       // [{ position, hash }]
+  isValid        Boolean    @default(true)
+  computedAt     DateTime   @default(now())
+
+  @@index([credentialId])
+  @@index([merkleRootHash])
+}
+
+model DigitalSignature {
+  id            String      @id @default(uuid())
+  credentialId  String
+  credential    Credential  @relation(fields: [credentialId], references: [id])
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  algorithm     String      @default("Ed25519")
+  signature     String
+  publicKey     String
+  signedPayload String
+  isValid       Boolean     @default(true)
+  signedAt      DateTime    @default(now())
+
+  @@index([credentialId])
+  @@index([institutionId])
+}
+
+model Revocation {
+  id           String     @id @default(uuid())
+  credentialId String     @unique
+  credential   Credential @relation(fields: [credentialId], references: [id])
+  revocationReason String
+  revokedBy    String     // Registrar Office / Admin Name
+  revokedAt    DateTime   @default(now())
+  metadataJson Json?
+
+  @@index([credentialId])
+  @@index([revokedAt])
+}
+
+model TransferCredit {
+  id                  String         @id @default(uuid())
+  credentialId        String
+  credential          Credential     @relation(fields: [credentialId], references: [id])
+  sourceInstitutionId String
+  sourceInstitution   Institution    @relation("SourceTransferCredits", fields: [sourceInstitutionId], references: [id])
+  targetInstitutionId String
+  targetInstitution   Institution    @relation("TargetTransferCredits", fields: [targetInstitutionId], references: [id])
+  sourceCourse        String
+  sourceCredits       Float
+  targetCourse        String
+  targetCredits       Float
+  syllabusMatchScore  Float
+  status              TransferStatus @default(PENDING)
+  evaluationReason    String         @db.Text
+  evaluatedAt         DateTime       @default(now())
+
+  @@index([credentialId])
+  @@index([status])
+}
+
+model Passport {
+  id            String       @id @default(uuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id])
+  didUri        String       @unique
+  passportNumber String      @unique
+  totalCredits  Float        @default(0)
+  meshStatus    String       @default("ACTIVE")
+  issuedAt      DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([didUri])
+}
+
+model AIAnalysis {
+  id            String     @id @default(uuid())
+  credentialId  String
+  credential    Credential @relation(fields: [credentialId], references: [id])
+  modelName     String     @default("deterministic-fallback")
+  promptPayload Json
+  explanation   String     @db.Text
+  isAiGenerated Boolean    @default(false)
+  generatedAt   DateTime   @default(now())
+
+  @@index([credentialId])
+}
+
 model AuditLog {
   id          String   @id @default(uuid())
   userId      String?
@@ -189,3 +343,4 @@ model AuditLog {
   @@index([action])
   @@index([timestamp])
 }
+

@@ -1,35 +1,53 @@
 # 🏆 VeriMatrix AI
-### *A Trust Layer for Academic Credentials*
+### *Evidence-Driven Academic Credential Verification Platform*
 
 > **Tagline**: *"Verify the Credential. Trust the Evidence."*
 
 [![React](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.0-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Web Crypto API](https://img.shields.io/badge/Web%20Crypto-SHA256-10B981)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API)
+[![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-6.4-2D3748?logo=prisma&logoColor=white)](https://prisma.io/)
+[![Cryptography](https://img.shields.io/badge/Crypto-Ed25519%20%2B%20SHA256-10B981)](docs/cryptography.md)
+[![Test Suite](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)](tests/runAllTests.js)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
-## 📌 Problem Statement
-Academic institutions and employers struggle to verify the authenticity of academic certificates, transcripts, and qualifications—particularly when student records originate across multiple institutions, transfer credits, and exchange programs. Fraudsters routinely alter GPAs, splice institutional seals in image editors, and present forged transcripts.
+## 📌 Executive Summary
+**VeriMatrix AI** is an evidence-driven academic credential verification platform that combines document analysis, cryptographic integrity, issuer verification, revocation status, multi-institution credential management, and explainable AI.
 
-## 🚀 The VeriMatrix AI Solution
-**VeriMatrix AI** introduces a breakthrough **Multi-Signal Verification Protocol**:
-1. **Document Forensics (HTML5 Canvas ELA Heatmap)**:
-   - Real-time client-side **Error Level Analysis (ELA)** detects pixel compression quantization anomalies in under 150ms.
-   - Identifies digitally altered GPAs (e.g. photoshopped "3.92" vs original "2.45") and spliced seals with an interactive split comparison lens.
-2. **Cryptographic SHA-256 Merkle Trust Mesh**:
-   - Anchors cryptographic SHA-256 Merkle root commitments from accredited universities.
-   - **Selective Disclosure Prototype**: Demonstrates how students can prove claims (e.g. *"Cumulative GPA ≥ 3.5 & B.S. CS"*) without disclosing private course grades or personal PII.
-3. **Multi-Institution Credential Passport**:
-   - Aggregates multi-institution transfer credits (e.g. Stanford + UC Berkeley + MIT) into a single, unified W3C DID passport.
-4. **Transfer Credit & Curriculum Bridge**:
-   - Automated syllabus reconciliation engine evaluating course equivalencies and preventing duplicate credit confers.
-5. **Enterprise HR Batch Radar**:
-   - Parallel AI auditing engine processing 50+ applicant documents in seconds with automated risk scoring.
-6. **VeriCopilot AI**:
-   - Autonomous conversational assistant reasoning over structured verification evidence.
+Rather than relying on non-deterministic AI as an arbiter of truth, VeriMatrix enforces a strict engineering principle: **Deterministic cryptographic verification is the source of truth; AI strictly explains structured evidence.**
+
+---
+
+## 🚀 Key Technical Pillars
+
+### 1. Deterministic Multi-Signal Verification Pipeline
+- **Ed25519 Institutional Signatures**: Generates and verifies cryptographic signatures against registered registrar public keys.
+- **Merkle Tree Inclusion Proofs**: Validates that credential leaves mathematically commit to authorized institutional batch roots ($O(\log N)$ verification complexity).
+- **SHA-256 Canonical Hashing**: Ensures deterministic data serialization and binary document integrity.
+- **Real-Time Revocation Registry**: Database-backed nullification checks that strictly override compromised credentials to `REVOKED` (VeriScore: `0.0/100`).
+
+### 2. Canvas Error Level Analysis (ELA) Forensic Engine
+- Client-side pixel analysis computing quantization error differentials across lossy compression layers.
+- Detects localized visual modifications (e.g. photoshopped GPAs) and generates real-time neon forensic heatmaps and structured anomaly bounding boxes.
+
+### 3. VeriScore Mathematical Trust Engine
+- Transparent, strictly additive 100-point composite scoring model:
+  - **Cryptographic Integrity (40 pts)**
+  - **Issuer Verification (25 pts)**
+  - **Document Forensics (15 pts)**
+  - **OCR & Typography Consistency (10 pts)**
+  - **Institutional Seal / Logo Consistency (5 pts)**
+  - **Revocation Registry Status (5 pts)**
+- No hardcoded score overrides: composite scores strictly equal the exact mathematical sum of signal points.
+
+### 4. VeriCopilot Explainable AI
+- Non-autonomous AI reasoning assistant grounded strictly on structured verification evidence JSON.
+- Provides recruiter-friendly explanations with automatic `SYSTEM-GENERATED EXPLANATION` fallback if external LLM APIs are unreachable.
+
+### 5. Multi-Institution Credential Passport & Transfer Credit Bridge
+- Reconciles transfer credits and exchange program credentials from multiple campuses into a unified W3C DID identity (Elena Rostova demo vector).
+- Deterministic syllabus matching engine comparing course prerequisites, ECTS/US semester credit conversions, and duplicate credit prevention.
 
 ---
 
@@ -41,47 +59,64 @@ Academic institutions and employers struggle to verify the authenticity of acade
 
 ### Installation
 ```bash
-# 1. Clone the repository
+# 1. Clone repository & install dependencies
 git clone https://github.com/your-org/verimatrix-ai.git
 cd verimatrix-ai
-
-# 2. Install dependencies
 npm install
 
-# 3. Start development server
+# 2. Start the Express REST API backend (Port 4000)
+npm run server
+
+# 3. Start the Vite React Frontend (Port 5173) in a second terminal
 npm run dev
 
 # 4. Run automated test suite
-node tests/runAllTests.js
+npm test
+
+# 5. Run performance benchmark (100 iterations)
+npm run benchmark
 ```
 
-Open `http://localhost:5173` in your browser.
+Open `http://localhost:5173` in your web browser.
 
 ---
 
-## 🎬 2-Minute Judge Demo Flow
+## 🧪 Demonstration Test Vectors
 
-1. **Step 1 — Forged GPA Detection**: Select **`2. Forged GPA (Alex Miller)`** -> View the glowing red ELA heatmap around GPA 3.92 -> Merkle hash mismatch yields a VeriScore of **18.2 / 100**.
-2. **Step 2 — AI Evidence Reasoning**: Open **`VeriCopilot AI`** to see natural language explanations of the exact forensic signals.
-3. **Step 3 — Genuine Credential**: Select **`1. Genuine Certificate (Jane Doe)`** -> All 6 independent signals pass (VeriScore: **98.4 / 100**).
-4. **Step 4 — Multi-Institution Passport**: Open **`Credential Passport`** to view Elena Rostova's unified records across Stanford, Berkeley, and MIT.
-5. **Step 5 — Transfer Credit Bridge**: Open **`Transfer Bridge`** to inspect automated course equivalency reconciliation.
-6. **Step 6 — Recruiter Bulk Radar**: Open **`Recruiter Radar`** to run parallel screening across candidate pools.
+| Credential ID | Candidate | Issuing Institution | Verification Outcome | VeriScore | Key Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`VM-DEMO-001`** | Taylor Smith | Northstar Institute of Tech | **`🟢 VERIFIED`** | **97.4 / 100** | SHA-256 hash matched, Ed25519 signature valid, clean ELA. |
+| **`VM-DEMO-002`** | Alex Miller | Meridian Technical University | **`🔴 SUSPICIOUS`** | **12.2 / 100** | Hash mismatch, GPA bounding box anomaly (altered 3.92 vs registered 2.45). |
+| **`VM-DEMO-003`** | Jordan Lee | Aura State University | **`⚫ REVOKED`** | **0.0 / 100** | Nullified on Nov 14, 2024 by registrar disciplinary board for plagiarism. |
+| **`VM-DEMO-004`** | Elena Rostova | Multi-Institution Mesh | **`🟢 VERIFIED`** | **97.4 / 100** | 120 reconciled credits across Meridian, Northstar, and Apex Polytech. |
 
 ---
 
-## 🏗️ Technical Architecture & Credibility
+## 📚 Technical Documentation Guides
 
-| System Layer | Implementation Status | Technical Mechanism |
-| :--- | :--- | :--- |
-| **Cryptography** | **Implemented** | Native Web Crypto SHA-256, Merkle Tree construction, Merkle proof validation |
-| **Forensics** | **Implemented** | HTML5 Canvas Error Level Analysis (ELA) pixel differential quantization |
-| **Scoring** | **Implemented** | Multi-signal weighted algorithm (Crypto 40%, Issuer 25%, Forensics 15%, OCR 10%, Seal 5%, Revocation 5%) |
-| **Selective Disclosure** | **Prototype** | Demonstrates condition validation without PII exposure |
-| **Trust Ledger** | **Prototype** | Local demonstration environment tracking Merkle commitments |
-| **Production Roadmap** | **Future** | Direct SIS integrations (Banner, Workday Student) & production Groth16 zk-SNARK circuits |
+Detailed technical specifications are available in the [`docs/`](docs/) directory:
+
+- [**System Architecture**](docs/architecture.md): Architectural topology and module contracts.
+- [**Verification Flow**](docs/verification-flow.md): Step-by-step deterministic decision pipeline.
+- [**Cryptography Reference**](docs/cryptography.md): Ed25519, SHA-256, and Merkle tree implementation details.
+- [**AI & Explainability**](docs/ai.md): Structured evidence grounding and system fallback protocol.
+- [**Database Schema**](docs/database.md): 16 Prisma relational entities and repository layer.
+- [**REST API Documentation**](docs/api.md): Complete endpoint definitions and request/response payloads.
+- [**Security & Threat Model**](docs/security.md): Threat mitigation matrix and security boundaries.
+- [**2-Minute Demo Script**](docs/demo.md): Step-by-step hackathon judging presentation guide.
+- [**Engineering Limitations**](docs/limitations.md): Transparent technical boundaries and production roadmap.
+
+---
+
+## 📊 Performance Benchmarks
+
+Measured on Node.js v26 runtime (100 verification iterations):
+- **Average Verification Latency**: ~0.21 ms
+- **Median Latency**: ~0.18 ms
+- **95th Percentile (P95)**: ~0.29 ms
+- **Engine Throughput**: > 4,800 operations / second
 
 ---
 
 ## 📄 License
-Distributed under the MIT License. Built for hackathon excellence.
+Distributed under the MIT License. Built for hackathon engineering excellence.

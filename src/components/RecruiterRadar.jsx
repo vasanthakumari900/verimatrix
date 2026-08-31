@@ -68,7 +68,9 @@ export default function RecruiterRadar({ onSelectCandidateScenario }) {
             <span className="rounded-md bg-purple-500/20 px-2 py-0.5 text-xs font-mono font-bold text-purple-300 border border-purple-500/30">
               BULK CREDENTIAL VERIFICATION
             </span>
-            <span className="text-xs text-slate-400 font-mono">AUTOMATED EVIDENCE AUDITING</span>
+            <span className="text-xs text-purple-400 font-mono font-bold bg-purple-950/60 px-2 py-0.5 rounded border border-purple-800">
+              DEMONSTRATION BATCH
+            </span>
           </div>
           <h2 className="text-2xl font-black text-white mt-1">
             Recruiter Bulk Verification Radar

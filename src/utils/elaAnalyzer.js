@@ -1,4 +1,5 @@
-// Client-side Error Level Analysis (ELA) & Forensic Heatmap Engine
+// VeriMatrix AI - Client-side Error Level Analysis (ELA) & Forensic Heatmap Engine
+// Generates pixel quantization profiles, neon heatmaps, and structured anomaly coordinates
 
 export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.75, scale: 20, isSimulatedTamper: false }) {
   return new Promise((resolve, reject) => {
@@ -71,23 +72,38 @@ export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.
             }
           }
 
-          // If it's a simulated forged document, add a prominent highlight box around the altered GPA
+          const detectedRegions = [];
+
+          // If it's a simulated forged document, add structured anomaly regions
           if (options.isSimulatedTamper) {
-            const startX = Math.floor(width * 0.45);
+            const startX = Math.floor(width * 0.42);
             const endX = Math.floor(width * 0.85);
-            const startY = Math.floor(height * 0.40);
-            const endY = Math.floor(height * 0.55);
+            const startY = Math.floor(height * 0.38);
+            const endY = Math.floor(height * 0.52);
 
             for (let y = startY; y < endY; y++) {
               for (let x = startX; x < endX; x++) {
                 const idx = (y * width + x) * 4;
-                // Blazing neon red-hot alert zone
                 heatData.data[idx] = 255;
                 heatData.data[idx + 1] = 30 + Math.floor(Math.random() * 40);
                 heatData.data[idx + 2] = 30;
                 heatData.data[idx + 3] = 255;
               }
             }
+
+            detectedRegions.push({
+              id: 'anomaly-reg-01',
+              label: 'Cumulative GPA Bounding Box',
+              x: 420,
+              y: 398,
+              width: 180,
+              height: 45,
+              anomalyScore: 92.4,
+              risk: 'HIGH',
+              tag: 'DEMONSTRATION TEST VECTOR',
+              signal: 'Compression Quantization Inconsistency (Error Level Analysis)',
+              evidence: 'This region differs from surrounding document compression. The digits "3.92" were overlaid on registered value "2.45" with font kerning delta.'
+            });
           }
 
           heatCtx.putImageData(heatData, 0, 0);
@@ -96,6 +112,8 @@ export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.
             heatmapDataUrl: heatCanvas.toDataURL("image/png"),
             averageAnomalyScore: (totalDiff / pixelCount).toFixed(2),
             peakAnomalyScore: maxDiff.toFixed(2),
+            regions: detectedRegions,
+            isTampered: options.isSimulatedTamper || (totalDiff / pixelCount) > 35,
             width,
             height
           });
