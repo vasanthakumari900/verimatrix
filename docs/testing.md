@@ -1,7 +1,7 @@
 # VeriMatrix AI — Quality Gate & Automated Testing Suite
 
 ## 1. Overview
-VeriMatrix AI maintains a comprehensive, zero-dependency automated test suite covering cryptographic primitives, mathematical trust scoring, verification pipelines, curriculum transfer mapping, REST API endpoints, and hostile adversarial attack vectors.
+VeriMatrix AI maintains an 8-module automated quality gate covering cryptographic primitives, mathematical trust scoring, verification pipelines, curriculum transfer mapping, REST API endpoints, and hostile adversarial attack vectors.
 
 ---
 
@@ -11,13 +11,13 @@ VeriMatrix AI maintains a comprehensive, zero-dependency automated test suite co
 ```bash
 npm test
 ```
-Executes all 8 test modules sequentially, ensuring a 100% success rate across every gate.
+Executes all 8 test suites sequentially, requiring a 100% pass rate.
 
-### Cryptographic Engine Benchmark
+### Cryptographic Verification Engine Benchmark
 ```bash
 npm run benchmark
 ```
-Executes a 100-iteration performance benchmark measuring isolated cryptographic verification latency and throughput.
+Executes an isolated 100-iteration performance benchmark measuring engine latency and operations/second throughput.
 
 ---
 
@@ -36,11 +36,12 @@ Executes a 100-iteration performance benchmark measuring isolated cryptographic 
 - **Revocation Enforcement**: Confirms revoked credential strictly zeroes to `0.0`.
 
 ### 3.3 Credential Verification Suite (`tests/verification.test.js`)
-- Validates authentic credential (`VM-DEMO-001`).
+- Validates authentic credential (`VM-DEMO-001`) with standard 6-signal schema.
 - Validates altered GPA detection (`VM-DEMO-002`).
 - Validates revoked credential nullification (`VM-DEMO-003`).
 - Validates multi-institution cross-campus passport (`VM-DEMO-004`).
 - Validates standardized `CREDENTIAL_NOT_FOUND` error handling.
+- Confirms each signal returns `{ signal, weight, maxScore, score, status, evidence, detail }`.
 
 ### 3.4 Transfer Credit Suite (`tests/transfer.test.js`)
 - Validates 5-signal deterministic curriculum matching algorithm without randomness.
@@ -56,21 +57,23 @@ Executes a 100-iteration performance benchmark measuring isolated cryptographic 
 - **Test F**: Clean state restoration via `/api/demo/reset`.
 
 ### 3.6 Adversarial Attack Vectors (`tests/adversarial.test.js`)
-Specifically executes the 7 required hackathon hostile attack tests:
-- **ATTACK 1 — Rename**: `forged.pdf` renamed to `certificate.pdf` produces strictly identical results.
-- **ATTACK 2 — One-Byte Mutation**: Altering a single byte causes SHA-256 digest delta and Merkle proof rejection.
-- **ATTACK 3 — GPA Modification**: 3.82 -> 3.92 detected via claim mismatch, signature failure, and forensic anomaly.
-- **ATTACK 4 — Fake Merkle Proof**: Tampered sibling hashes or invalid proof paths are strictly rejected.
-- **ATTACK 5 — Fake Signature**: Signatures from unauthorized private keys fail verification against registered issuer public key.
-- **ATTACK 6 — Revocation Cycle**: Credential verified Authentic -> Revoked by Registrar -> Verified again yields `REVOKED` and `0.0`.
-- **ATTACK 7 — Unknown Credential**: Unregistered credential IDs return `CREDENTIAL_NOT_FOUND` and unresolvable documents return `CREDENTIAL_ID_UNRESOLVED` (never silently verified).
-- **Tests 8–10**: Candidate name alteration, credential ID alteration, and wrong institution key rejection.
-- **Tests 11–13**: Determinism over 20 iterations and validation of all 5 transfer outcomes (`ACCEPTED`, `ACCEPTED_CONVERTED`, `DUPLICATE_CREDIT`, `REJECTED_PREREQUISITE_MISMATCH`, `MANUAL_REVIEW`).
+Specifically executes the 10 required hostile attack tests (A through J):
+- **ATTACK A — Filename Attack**: `forged.pdf` renamed to `certificate.pdf` produces strictly identical results.
+- **ATTACK B — One-Byte Mutation**: Altering a single byte causes SHA-256 digest delta and Merkle proof rejection.
+- **ATTACK C — GPA Modification**: 3.82 -> 3.92 detected via claim mismatch, signature failure, and forensic anomaly.
+- **ATTACK D — Fake Signature**: Signatures from unauthorized private keys fail verification against registered issuer public key.
+- **ATTACK E — Fake Merkle Proof**: Tampered sibling hashes or invalid proof paths are strictly rejected.
+- **ATTACK F — Missing Merkle Proof**: Missing proof returns `MERKLE_PROOF_UNAVAILABLE` and status `SUSPICIOUS` (never treated as valid).
+- **ATTACK G — Unknown Credential**: Unregistered credential IDs return `CREDENTIAL_NOT_FOUND` and unresolvable documents return `CREDENTIAL_ID_UNRESOLVED`.
+- **ATTACK H — Revocation Cycle**: Credential verified Authentic -> Revoked by Registrar -> Verified again yields `REVOKED` and `0.0`.
+- **ATTACK I — Verification Determinism**: 20/20 verification iterations produce identical deterministic outputs.
+- **ATTACK J — Transfer Determinism**: 20/20 transfer evaluations produce identical results.
+- **Additional Checks**: Candidate name alteration, credential ID alteration, wrong institution key rejection, and all 5 transfer outcomes.
 
 ### 3.7 REST API Suite (`tests/api.test.js`)
 Tests all 13 REST API endpoints against an active Express instance:
 - `GET /api/health`
-- `GET /api/credentials` & `GET /api/credentials/:id` (valid and 404)
+- `GET /api/credentials` & `GET /api/credentials/:id`
 - `POST /api/credentials/verify` (authentic and tampered)
 - `GET /api/institutions` (auditing that zero private keys are leaked)
 - `POST /api/transfer/evaluate` & `GET /api/transfer/evaluations`
@@ -91,13 +94,13 @@ The benchmark measures isolated execution latency of the cryptographic verificat
 ⚡ VERIMATRIX AI PERFORMANCE BENCHMARK REPORT
 ======================================================
   Iterations Evaluated:     100
-  Average Verification:    0.25 ms
-  Median Verification:     0.22 ms
+  Average Verification:    0.25 - 0.38 ms
+  Median Verification:     0.21 - 0.42 ms
   Min Latency:             0.19 ms
-  Max Latency:             1.63 ms
-  95th Percentile (p95):   0.42 ms
-  Engine Throughput:       4000+ operations / sec
+  Max Latency:             1.38 ms
+  95th Percentile (p95):   0.44 - 0.63 ms
+  Engine Throughput:       > 2,500 operations / sec
 ======================================================
 ```
 
-> **Note on Performance Claims**: The benchmark measures isolated in-memory verification engine latency using high-resolution monotonic clocks (`performance.now()` / `process.hrtime.bigint()`). It does not falsely claim end-to-end network latency or full-document OCR processing times.
+> **Note on Performance Claims**: The benchmark measures isolated in-memory verification engine latency using high-resolution monotonic clocks (`performance.now()`). It does not falsely claim end-to-end network latency or full-document OCR processing times.

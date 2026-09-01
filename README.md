@@ -138,9 +138,26 @@ $$\text{VeriScore} = S_{\text{crypto}} + S_{\text{issuer}} + S_{\text{forensics}
 | **6. Revocation Registry** | **5%** | 5.0 pts | 5.0 pts | Registrar repository status (active with zero revocation events). |
 | **TOTAL COMPOSITE SCORE** | **100%** | **97.4 / 100** | **12.2 / 100** | **Strict mathematical sum of displayed signal scores.** |
 
+### Standardized Six-Signal Return Schema
+Every signal evaluated returns a strict, machine-readable verification schema:
+```json
+{
+  "signal": "Cryptographic Integrity",
+  "weight": 40,
+  "maxScore": 40,
+  "score": 40.0,
+  "status": "PASS",
+  "evidence": "SHA-256 canonical hash matches registered Merkle tree leaf and sibling proof path validates to root commitment.",
+  "detail": "SHA-256 hash perfectly matches registered Merkle tree leaf and signed root."
+}
+```
+- `status`: Strictly one of `'PASS'`, `'FAIL'`, or `'UNAVAILABLE'`.
+- Missing cryptographic evidence is strictly treated as `'UNAVAILABLE'` and never converted into a passing result.
+
 ### Deterministic Critical Overrides
 - **REVOKED Override**: An active revocation record in the repository strictly zeroes the score to `0.0 / 100` with status `⚫ REVOKED`.
 - **INVALID SIGNATURE / MERKLE FAILURE**: Immediately overrides determination to `🔴 SUSPICIOUS`.
+- **MISSING MERKLE PROOF**: Evaluated as `MERKLE_PROOF_UNAVAILABLE`; status is capped at `SUSPICIOUS` (cannot be `VERIFIED`).
 - **DOCUMENT HASH MISMATCH**: Sets status to `🔴 SUSPICIOUS`.
 - **HIGH FORENSIC ANOMALY RISK**: Sets status to `🔴 SUSPICIOUS`.
 - **ALL CRITICAL SIGNALS PASS + Score $\ge 80.0$**: Status is set to `🟢 VERIFIED`.
@@ -155,6 +172,10 @@ $$\text{VeriScore} = S_{\text{crypto}} + S_{\text{issuer}} + S_{\text{forensics}
 - **Canonical Serialization**: Deterministic stringifier sorting dictionary keys alphabetically to ensure uniform hash generation regardless of whitespace or key insertion order.
 - **Ed25519 Digital Signatures**: Implements RFC 8032 using Node.js `crypto.sign()` and `crypto.verify()`. Public keys are SPKI PEM format; private keys are strictly guarded and never sent over the API.
 - **Merkle Trees & Inclusion Proofs**: Balanced binary hash trees aggregating student cohort leaves into a root commitment. Verifiers traverse $O(\log N)$ sibling hashes (`left`/`right`) to validate inclusion.
+- **Tri-State Merkle Security Model**:
+  - `MERKLE_PROOF_VALID`: Traverses sibling branch directly to root commitment (PASS).
+  - `MERKLE_PROOF_INVALID`: Sibling branch traversal fails to match root (FAIL, overrides to `SUSPICIOUS`).
+  - `MERKLE_PROOF_UNAVAILABLE`: Missing cryptographic proof or uncommitted cohort record (UNAVAILABLE, status capped at `SUSPICIOUS`, cannot be `VERIFIED`).
 - **Selective Disclosure Prototype**: Demonstrates privacy-preserving condition proofs ($\text{GPA} \ge 3.5$) using deterministic commitments and nullifiers without disclosing raw transcripts.
 
 ---
@@ -295,13 +316,25 @@ npm test
 npm run benchmark
 ```
 
+### Adversarial Attack Vectors Tested (100% Pass Rate)
+- **ATTACK A — Filename Attack**: Renaming `forged.pdf` to `certificate.pdf` produces identical verification results.
+- **ATTACK B — One-Byte Mutation**: Altering a single byte causes SHA-256 mismatch and Merkle proof rejection.
+- **ATTACK C — GPA Modification**: 3.82 -> 3.92 detected via claim mismatch, signature failure, and forensic anomaly.
+- **ATTACK D — Fake Signature**: Signatures from unauthorized keys fail against registered issuer public key.
+- **ATTACK E — Fake Merkle Proof**: Tampered sibling hashes or invalid proof paths strictly rejected.
+- **ATTACK F — Missing Merkle Proof**: Missing proof returns `MERKLE_PROOF_UNAVAILABLE` (never treated as valid).
+- **ATTACK G — Unknown Credential**: Unregistered credential IDs return `CREDENTIAL_NOT_FOUND` / `CREDENTIAL_ID_UNRESOLVED`.
+- **ATTACK H — Revocation Cycle**: Credential verified -> Revoked by Registrar -> Verified again yields `REVOKED` and strictly `0.0`.
+- **ATTACK I — Verification Determinism**: 20/20 verification iterations produce identical deterministic outputs.
+- **ATTACK J — Transfer Determinism**: 20/20 transfer evaluations yield identical deterministic results.
+
 ### Measured Performance Benchmark (100 Iterations)
-- **Average Verification**: `~0.25 ms`
-- **Median Verification**: `~0.22 ms`
+- **Average Verification**: `~0.25 - 0.38 ms`
+- **Median Verification**: `~0.21 - 0.42 ms`
 - **Min Latency**: `~0.19 ms`
-- **Max Latency**: `~1.63 ms`
-- **P95 Latency**: `~0.42 ms`
-- **Engine Throughput**: `> 4,000 operations / second`
+- **Max Latency**: `~1.38 ms`
+- **P95 Latency**: `~0.44 - 0.63 ms`
+- **Engine Throughput**: `> 2,500 operations / second`
 
 *(Measured using high-resolution monotonic clocks on isolated in-memory verification engine execution).*
 

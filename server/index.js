@@ -328,6 +328,16 @@ app.get('/api/passport/:id', async (req, res) => {
     if (!passport) {
       return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Passport not found.' } });
     }
+
+    await db.createAuditLog({
+      action: 'PASSPORT_ACCESSED',
+      entityType: 'PASSPORT',
+      entityId: req.params.id,
+      actor: 'STUDENT_PORTAL',
+      result: 'SUCCESS',
+      details: { holder: passport.holder?.name }
+    });
+
     res.json({ success: true, data: passport });
   } catch (err) {
     res.status(500).json({ success: false, error: { code: 'DATABASE_ERROR', message: err.message } });

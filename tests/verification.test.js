@@ -11,8 +11,21 @@ console.log('\n--- Running Credential Verification Pipeline Tests ---');
   assert.strictEqual(result.data.status, 'VERIFIED');
   assert.ok(result.data.veriScore >= 95.0, 'VM-DEMO-001 score >= 95');
   assert.strictEqual(result.data.evidence.cryptoMatch, 'PASSED');
+  assert.strictEqual(result.data.evidence.merkleInclusion, 'MERKLE_PROOF_VALID');
+  assert.strictEqual(result.data.evidence.merkleStatus, 'MERKLE_PROOF_VALID');
   assert.strictEqual(result.data.evidence.revocationStatus, 'ACTIVE');
-  console.log('✓ VM-DEMO-001 (Taylor Smith) -> Verified Authentic');
+
+  // Verify standardized 6-signal schema: { signal, weight, maxScore, score, status, evidence, detail }
+  assert.strictEqual(result.data.breakdown.length, 6);
+  for (const s of result.data.breakdown) {
+    assert.ok(s.signal, 'signal name present');
+    assert.ok(typeof s.weight === 'number', 'weight is number');
+    assert.ok(typeof s.maxScore === 'number', 'maxScore is number');
+    assert.ok(typeof s.score === 'number', 'score is number');
+    assert.ok(['PASS', 'FAIL', 'UNAVAILABLE'].includes(s.status), `status is PASS/FAIL/UNAVAILABLE (got ${s.status})`);
+    assert.ok(s.evidence, 'evidence string present');
+  }
+  console.log('✓ VM-DEMO-001 (Taylor Smith) -> Verified Authentic with standard 6-signal schema');
 }
 
 // Test 2: Verify VM-DEMO-002 (Alex Miller - Forged GPA)

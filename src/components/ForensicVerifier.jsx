@@ -719,9 +719,15 @@ export default function ForensicVerifier({
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-                <span className="text-slate-400">Merkle Branch Proof:</span>
-                <span className={`font-bold ${!isTampered ? "text-emerald-400" : "text-rose-400"}`}>
-                  {!isTampered ? "✓ VALID (ROOT COMMITTED)" : "✗ INVALID PATH"}
+                <span className="text-slate-400">Merkle Proof Status:</span>
+                <span className={`font-bold ${
+                  !currentCredential.merkleProof ? "text-amber-400" : !isTampered ? "text-emerald-400" : "text-rose-400"
+                }`}>
+                  {!currentCredential.merkleProof 
+                    ? "MERKLE_PROOF_UNAVAILABLE" 
+                    : !isTampered 
+                      ? "MERKLE_PROOF_VALID" 
+                      : "MERKLE_PROOF_INVALID"}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
