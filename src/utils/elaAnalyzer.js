@@ -1,5 +1,6 @@
 // VeriMatrix AI - Client-side Error Level Analysis (ELA) & Forensic Heatmap Engine
 // Generates pixel quantization profiles, neon heatmaps, and structured anomaly coordinates
+// Forensic analysis identifies visual and structural anomalies. It is an investigative signal, not standalone proof of fraud.
 
 export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.75, scale: 20, isSimulatedTamper: false }) {
   return new Promise((resolve, reject) => {
@@ -74,7 +75,7 @@ export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.
 
           const detectedRegions = [];
 
-          // If it's a simulated forged document, add structured anomaly regions
+          // Controlled demonstration vector with deterministic pixel variations (zero randomness)
           if (options.isSimulatedTamper) {
             const startX = Math.floor(width * 0.42);
             const endX = Math.floor(width * 0.85);
@@ -85,7 +86,8 @@ export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.
               for (let x = startX; x < endX; x++) {
                 const idx = (y * width + x) * 4;
                 heatData.data[idx] = 255;
-                heatData.data[idx + 1] = 30 + Math.floor(Math.random() * 40);
+                // Deterministic variation based on coordinate pattern
+                heatData.data[idx + 1] = 30 + ((x * 7 + y * 13) % 40);
                 heatData.data[idx + 2] = 30;
                 heatData.data[idx + 3] = 255;
               }
@@ -114,6 +116,7 @@ export async function runErrorLevelAnalysis(imageSource, options = { quality: 0.
             peakAnomalyScore: maxDiff.toFixed(2),
             regions: detectedRegions,
             isTampered: options.isSimulatedTamper || (totalDiff / pixelCount) > 35,
+            disclaimer: 'Forensic analysis identifies visual and structural anomalies. It is an investigative signal, not standalone proof of fraud.',
             width,
             height
           });

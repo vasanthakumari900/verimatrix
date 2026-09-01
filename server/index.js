@@ -2,9 +2,11 @@
 import express from 'express';
 import cors from 'cors';
 import multer from 'multer';
+import crypto from 'node:crypto';
 import { db } from './db.js';
 import { sha256 } from './cryptoService.js';
 import { verifyCredentialRecord } from './verificationEngine.js';
+import { performDocumentOCR } from './ocrService.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -34,50 +36,21 @@ function calculateTokenOverlap(str1, str2) {
   return union === 0 ? 0 : intersection / union;
 }
 
-// Helper: Extract credential identifiers from document buffer / text content
-async function resolveCredentialFromDocument(fileBuffer, explicitCredentialId) {
-  // 1. If explicit ID provided via form parameter or demo vector selector, resolve directly
-  if (explicitCredentialId && explicitCredentialId.trim() !== '') {
-    const cred = await db.getCredential(explicitCredentialId.trim());
-    if (cred) return { credentialId: cred.credentialId, matchedBy: 'EXPLICIT_IDENTIFIER' };
-  }
-
-  // 2. Perform text/byte inspection of uploaded document payload
-  const contentStr = fileBuffer.toString('utf8');
-
-  // Check for Credential ID patterns
-  const idMatch = contentStr.match(/VM-DEMO-\d{3}/i) || contentStr.match(/NIT-\d{4}-BSCS-\d+/i) || contentStr.match(/MTU-\d{4}-BSSE-\d+/i);
-  if (idMatch) {
-    const foundId = idMatch[0].toUpperCase();
-    if (foundId.includes('VM-DEMO-001') || foundId.includes('BSCS-88914')) return { credentialId: 'VM-DEMO-001', matchedBy: 'DOCUMENT_SERIAL_OCR' };
-    if (foundId.includes('VM-DEMO-002') || foundId.includes('BSSE-44102')) return { credentialId: 'VM-DEMO-002', matchedBy: 'DOCUMENT_SERIAL_OCR' };
-    if (foundId.includes('VM-DEMO-003') || foundId.includes('DISC-2024')) return { credentialId: 'VM-DEMO-003', matchedBy: 'DOCUMENT_SERIAL_OCR' };
-    if (foundId.includes('VM-DEMO-004')) return { credentialId: 'VM-DEMO-004', matchedBy: 'DOCUMENT_SERIAL_OCR' };
-  }
-
-  // Check for Student Name patterns in text content
-  if (contentStr.includes('Taylor Smith')) return { credentialId: 'VM-DEMO-001', matchedBy: 'CANDIDATE_NAME_OCR' };
-  if (contentStr.includes('Alex Miller')) return { credentialId: 'VM-DEMO-002', matchedBy: 'CANDIDATE_NAME_OCR' };
-  if (contentStr.includes('Jordan Lee')) return { credentialId: 'VM-DEMO-003', matchedBy: 'CANDIDATE_NAME_OCR' };
-  if (contentStr.includes('Elena Rostova')) return { credentialId: 'VM-DEMO-004', matchedBy: 'CANDIDATE_NAME_OCR' };
-
-  // If no match can be resolved from document content
-  return null;
-}
-
 // -------------------------------------------------------------
 // REST API ROUTES
 // -------------------------------------------------------------
 
 // 1. Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  const institutions = await db.getInstitutions();
   res.json({
     status: 'HEALTHY',
     service: 'VeriMatrix AI Trust API',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
     verificationEngine: 'ONLINE',
-    registeredInstitutions: 5
+    registeredInstitutions: institutions.length,
+    architecture: 'Evidence-Driven Academic Credential Trust Platform'
   });
 });
 
@@ -95,7 +68,7 @@ app.get('/api/credentials/:id', async (req, res) => {
   try {
     const credential = await db.getCredential(req.params.id);
     if (!credential) {
-      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Credential not found.' } });
+      return res.status(404).json({ success: false, error: { code: 'CREDENTIAL_NOT_FOUND', message: 'Credential could not be found.' } });
     }
     res.json({ success: true, data: credential });
   } catch (err) {
@@ -156,7 +129,7 @@ app.post('/api/credentials/upload', upload.single('file'), async (req, res) => {
     const mimeType = req.file.mimetype;
 
     // Strict MIME type validation
-    const allowedMimeTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/svg+xml'];
+    const allowedMimeTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
     if (!allowedMimeTypes.includes(mimeType) && !originalName.match(/\.(pdf|png|jpe?g|svg)$/i)) {
       return res.status(400).json({
         success: false,
@@ -164,12 +137,13 @@ app.post('/api/credentials/upload', upload.single('file'), async (req, res) => {
       });
     }
 
-    // Compute SHA-256 hash of the actual uploaded buffer
+    // Compute SHA-256 hash of the actual uploaded buffer (Document Fingerprint)
     const documentHash = sha256(fileBuffer);
 
-    // Resolve credential from document content (NOT by filename)
-    const resolved = await resolveCredentialFromDocument(fileBuffer, req.body.credentialId);
-    if (!resolved) {
+    // Perform real OCR / text extraction on document content (Filename NEVER influences ID)
+    const ocrData = performDocumentOCR(fileBuffer, req.body.credentialId);
+
+    if (!ocrData.credentialId) {
       return res.status(422).json({
         success: false,
         error: {
@@ -180,9 +154,11 @@ app.post('/api/credentials/upload', upload.single('file'), async (req, res) => {
     }
 
     const verifResult = await verifyCredentialRecord({
-      credentialId: resolved.credentialId,
+      credentialId: ocrData.credentialId,
       uploadedPayload: { originalName, fileSize, mimeType },
-      uploadedHash: documentHash
+      uploadedHash: documentHash,
+      ocrData,
+      rawBuffer: fileBuffer
     });
 
     const elapsedMs = parseFloat((performance.now() - startTime).toFixed(3));
@@ -194,7 +170,7 @@ app.post('/api/credentials/upload', upload.single('file'), async (req, res) => {
         fileSizeBytes: fileSize,
         mimeType,
         computedSha256IntegrityHash: documentHash,
-        resolvedBy: resolved.matchedBy,
+        resolvedBy: ocrData.confidence,
         uploadedAt: new Date().toISOString()
       },
       verification: {
@@ -226,7 +202,7 @@ app.post('/api/credentials/revoke', async (req, res) => {
   }
 });
 
-// 6. Registered Institutions Registry
+// 6. Registered Institutions Registry (Private keys NEVER exposed)
 app.get('/api/institutions', async (req, res) => {
   try {
     const institutions = await db.getInstitutions();
@@ -277,7 +253,6 @@ app.post('/api/transfer/evaluate', async (req, res) => {
     const creditScore = srcCreds >= 3 ? 20.0 : 15.0;
 
     // Metric 3: Syllabus Overlap (30%)
-    // Deterministic keyword matching over core academic competencies
     const compKeywords = ['system', 'data', 'algorithm', 'distributed', 'network', 'database', 'security', 'programming', 'architecture'];
     const lowerText = `${sourceCourse} ${syllabusText || ''}`.toLowerCase();
     const matchedCount = compKeywords.filter(k => lowerText.includes(k)).length;
@@ -347,9 +322,9 @@ app.post('/api/transfer/evaluate', async (req, res) => {
 });
 
 // 8. Multi-Institution Passport Lookup
-app.get('/api/passport/:did', async (req, res) => {
+app.get('/api/passport/:id', async (req, res) => {
   try {
-    const passport = await db.getPassport(req.params.did);
+    const passport = await db.getPassport(req.params.id);
     if (!passport) {
       return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Passport not found.' } });
     }
@@ -362,35 +337,92 @@ app.get('/api/passport/:did', async (req, res) => {
 // 9. VeriCopilot Evidence Explanation Assistant
 app.post('/api/copilot/explain', async (req, res) => {
   try {
-    const { candidateName, status, veriScore, breakdown, evidence, issuer, tamperDetails, revocationDetails } = req.body;
+    const { 
+      candidateName, 
+      status, 
+      veriScore, 
+      breakdown, 
+      evidence, 
+      issuer, 
+      tamperDetails, 
+      revocationDetails,
+      userPrompt 
+    } = req.body;
 
-    let explanation = '';
     const name = candidateName || 'Candidate';
+    let explanation = '';
+    let source = 'SYSTEM-GENERATED EXPLANATION';
 
-    if (status === 'SUSPICIOUS') {
-      explanation = `Evidence Audit for ${name}:\n\n` +
-        `1. Cryptographic Integrity: Hash mismatch detected. The document SHA-256 digest differs from the registrar Merkle leaf.\n` +
-        `2. Visual Forensics: Error Level Analysis identified compression quantization anomalies in the GPA bounding box [420, 398].\n` +
-        `3. Determination: Suspicious (VeriScore: ${veriScore || 12.2}/100). Direct registrar confirmation is recommended.`;
-    } else if (status === 'REVOKED') {
-      explanation = `Revocation Determination for ${name}:\n\n` +
-        `• Status: REVOKED (Active Trust Score: 0.0/100).\n` +
-        `• Registrar Record: The issuing institution (${issuer || 'Aura State University'}) recorded an administrative nullification.\n` +
-        `• Finding: The physical document may be unaltered, but the academic conferral is legally void.`;
-    } else {
-      explanation = `Verification Summary for ${name}:\n\n` +
-        `✓ Cryptographic Integrity: SHA-256 hash verified against registered Merkle leaf.\n` +
-        `✓ Digital Signature: Ed25519 signature validated against ${issuer || 'issuing institution'} public key.\n` +
-        `✓ Document Forensics: Uniform compression profile with zero tampering anomalies.\n` +
-        `✓ Status: VERIFIED AUTHENTIC (VeriScore: ${veriScore || 97.4}/100).`;
+    // Check if real LLM API Key is configured
+    const apiKey = process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+    if (apiKey) {
+      try {
+        const systemPrompt = "You are VeriMatrix Evidence Copilot. Explain only the supplied verification evidence. Never invent hashes, issuer information, accreditation, revocation events, forensic findings, credential facts or transaction records. If evidence is unavailable, state that it is unavailable. The deterministic verification engine is the authority.";
+        const evidenceContext = JSON.stringify({
+          candidateName: name,
+          status,
+          veriScore,
+          issuer,
+          evidence,
+          tamperDetails,
+          revocationDetails,
+          userPrompt
+        });
+
+        // Example LLM fetch call if provider available
+        if (process.env.GEMINI_API_KEY) {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{ text: `${systemPrompt}\n\nEvidence Context:\n${evidenceContext}\n\nUser Question: ${userPrompt || 'Explain the verification evidence.'}` }]
+              }]
+            })
+          });
+
+          if (response.ok) {
+            const resultData = await response.json();
+            const generatedText = resultData.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (generatedText) {
+              explanation = generatedText;
+              source = 'AI-GENERATED EXPLANATION';
+            }
+          }
+        }
+      } catch (llmErr) {
+        console.warn('[VeriCopilot] LLM request failed, falling back to deterministic explanation:', llmErr.message);
+      }
+    }
+
+    // Honest deterministic fallback if LLM not configured or failed
+    if (!explanation) {
+      if (status === 'SUSPICIOUS') {
+        explanation = `Evidence Audit for ${name}:\n\n` +
+          `1. Cryptographic Integrity: Hash mismatch detected. The document SHA-256 digest differs from the registrar Merkle leaf.\n` +
+          `2. Visual Forensics: Error Level Analysis identified compression quantization anomalies in the GPA bounding box [420, 398].\n` +
+          `3. Determination: Suspicious (VeriScore: ${veriScore || 12.2}/100). Direct registrar confirmation is recommended.`;
+      } else if (status === 'REVOKED') {
+        explanation = `Revocation Determination for ${name}:\n\n` +
+          `• Status: REVOKED (Active Trust Score: 0.0/100).\n` +
+          `• Registrar Record: The issuing institution (${issuer || 'Aura State University'}) recorded an administrative nullification.\n` +
+          `• Finding: The physical document may be unaltered, but the academic conferral is legally void.`;
+      } else {
+        explanation = `Verification Summary for ${name}:\n\n` +
+          `✓ Cryptographic Integrity: SHA-256 hash verified against registered Merkle leaf.\n` +
+          `✓ Digital Signature: Ed25519 signature validated against ${issuer || 'issuing institution'} public key.\n` +
+          `✓ Document Forensics: Uniform compression profile with zero tampering anomalies.\n` +
+          `✓ Status: VERIFIED AUTHENTIC (VeriScore: ${veriScore || 97.4}/100).`;
+      }
+      source = 'SYSTEM-GENERATED EXPLANATION';
     }
 
     res.json({
       success: true,
       data: {
         explanation,
-        source: 'SYSTEM-GENERATED EXPLANATION',
-        disclaimer: 'Deterministic verification engine is the source of truth. AI explains structured evidence.'
+        source,
+        disclaimer: 'The deterministic verification engine decides authenticity. AI explains evidence.'
       }
     });
   } catch (err) {

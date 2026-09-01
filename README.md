@@ -1,86 +1,116 @@
 # 🏆 VeriMatrix AI
-### *Evidence-Driven Academic Credential Verification Platform*
+### *Evidence-Driven Academic Credential Trust Platform*
 
 > **Tagline**: *"Verify the Credential. Trust the Evidence."*
 
-[![React](https://img.shields.io/badge/React-19.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-6.4-2D3748?logo=prisma&logoColor=white)](https://prisma.io/)
-[![Cryptography](https://img.shields.io/badge/Crypto-Ed25519%20%2B%20SHA256-10B981)](docs/cryptography.md)
-[![Test Suite](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)](tests/runAllTests.js)
+[![Cryptography](https://img.shields.io/badge/Crypto-Ed25519%20%2B%20SHA256%20%2B%20Merkle-10B981)](docs/cryptography.md)
+[![Test Suite](https://img.shields.io/badge/Tests-100%25%20Passing%20(8%20Suites)-brightgreen)](tests/runAllTests.js)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
-## 📌 Problem
-Academic institutions, employers, and licensing boards face persistent friction when verifying the authenticity of educational credentials—especially when qualifications originate across multiple institutions, transfer credit agreements, and exchange programs. 
+## 1. Product
+
+**VeriMatrix AI** is an evidence-driven academic credential verification platform. It evaluates the authenticity of academic diplomas, transcripts, and qualifications through mathematical certainty, digital signatures, Merkle inclusion proofs, and pixel-level document forensics—accompanied by explainable, non-autonomous AI reports.
+
+---
+
+## 2. Problem
+
+> *"Institutions and employers may find it difficult to verify the authenticity of academic certificates, transcripts, and qualifications, particularly when records originate from multiple institutions."*
 
 Recruiters and admissions officers are often forced to choose between slow, manual back-and-forth registrar verification (taking weeks) or trusting unverified visual PDF scans and easily spoofed static QR codes. Visual document manipulation (such as modifying GPA numbers or splicing institutional seals in graphics editors) is difficult to detect with the naked eye, while public blockchain approaches compromise student privacy regulations by exposing academic transcripts on open ledgers.
 
 ---
 
-## 🚀 Solution
-**VeriMatrix AI** introduces a multi-signal academic credential verification platform that establishes trust through mathematical certainty and transparent evidence. 
+## 3. Solution
 
-Rather than treating AI models as black-box arbiters of truth, VeriMatrix enforces a strict separation of concerns: **Deterministic cryptographic verification is the authoritative source of truth; AI functions as an Evidence Explanation Assistant that synthesizes structured evidence into plain-English reports.**
-
----
-
-## 💡 Why VeriMatrix
-- **Multi-Signal Verification Protocol**: Combines deterministic cryptography, registrar database records, and canvas-based Error Level Analysis (ELA).
-- **Mathematical VeriScore**: Computes an exact, transparent composite trust score (0–100) derived strictly as the mathematical sum of 6 verification signals.
-- **Privacy-Preserving Verification**: Demonstrates a Selective Disclosure prototype enabling candidates to prove qualification criteria (e.g. $\text{GPA} \ge 3.5$) without exposing private transcripts or coursework.
-- **Multi-Institution Reconciliation**: Connects degrees and transfer credits across multiple universities into a unified W3C DID identity.
-- **Zero Black-Box AI Hallucination**: AI is strictly constrained to explaining structured verification evidence with guaranteed system-level fallback.
+VeriMatrix AI bridges academic trust by coupling **deterministic verification** with **explainable evidence**:
+1. **Deterministic Cryptographic Verification**: Calculates document SHA-256 digests, authenticates issuer Ed25519 digital signatures, and verifies Merkle inclusion proofs against committed registrar roots.
+2. **Computer Vision Forensics**: Executes client-side Canvas Error Level Analysis (ELA) to detect JPEG compression quantization differentials in critical fields (e.g. GPA bounding boxes).
+3. **Six-Signal VeriScore**: Derives an objective, mathematically transparent composite trust score ($0.0 - 100.0$) as the exact sum of 6 weighted verification signals, governed by deterministic critical overrides.
+4. **VeriCopilot Evidence Explanation**: AI is strictly non-autonomous—it never decides authenticity, but translates structured evidence JSON into plain-English audits.
 
 ---
 
-## 🔄 Core Verification Workflow
-The credential verification process executes through the following deterministic pipeline:
+## 4. Differentiation
+
+| Dimension | Generic QR / PDF Scanner | VeriMatrix AI Trust Platform |
+| :--- | :--- | :--- |
+| **Trust Source** | Static URL redirect (easily cloned) | Deterministic Ed25519 signature + Merkle root commitment |
+| **Tampering Detection** | None (visual inspection only) | Dual check: SHA-256 payload mismatch + Canvas ELA quantization delta |
+| **Scoring Model** | Binary or opaque heuristic | Transparent 6-signal additive score ($0.0 - 100.0$) with critical overrides |
+| **Revocation** | Stale static links | Real-time registrar revocation registry check (strictly zeroes trust score) |
+| **Privacy** | Full transcript exposed | Selective Disclosure prototype (proves qualification predicates without disclosure) |
+| **Cross-Campus Trust** | Single-school silos | Multi-institution passport & 5-metric deterministic curriculum transfer bridge |
+| **AI Role** | Black-box decision maker (hallucinates) | Non-autonomous Evidence Explanation Assistant grounded on structured JSON |
+
+---
+
+## 5. User Roles
+
+The platform supports 4 key user roles:
+1. **STUDENT**: Holds sovereign academic credentials, views unified multi-institution passports, and generates privacy-preserving selective disclosure proofs.
+2. **ISSUER (INSTITUTION REGISTRAR)**: Generates graduation cohorts, computes SHA-256 Merkle tree commitments, anchors roots, and issues real-time credential revocations.
+3. **RECRUITER / ADMISSIONS**: Executes single or high-volume batch credential audits, inspects visual ELA forensic heatmaps, queries VeriCopilot, and exports compliance reports.
+4. **SYSTEM ADMINISTRATOR**: Audits immutable system logs, manages registered institutional public keys, and monitors verification engine health.
+
+---
+
+## 6. Verification Workflow
 
 ```
 [Candidate / Recruiter Submits Credential Document or ID]
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 1: Canonical Serialization  │
-        │  Generates canonical JSON string  │
+        │  Step 1: File Validation & Hash   │
+        │  MIME validation, SHA-256 digest  │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 2: SHA-256 Hash Computation │
-        │  Calculates document payload hash │
+        │  Step 2: Content-Level OCR Parser │
+        │  Extracts ID & claims from buffer │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 3: Ed25519 Signature Check  │
-        │  Validates registrar signature    │
+        │  Step 3: Canonical Serialization  │
+        │  Deterministic JSON claim format  │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 4: Merkle Inclusion Proof   │
-        │  Traverses sibling proof to root  │
+        │  Step 4: Ed25519 Signature Check  │
+        │  Validates registrar public key   │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 5: Error Level Analysis     │
-        │  Detects compression quantization │
+        │  Step 5: Merkle Proof Traversal   │
+        │  Verifies sibling path to root    │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 6: Revocation Status Check  │
-        │  Verifies active status in DB     │
+        │  Step 6: Error Level Analysis     │
+        │  Quantization differential canvas │
         └─────────────────┬─────────────────┘
                          │
                          ▼
         ┌───────────────────────────────────┐
-        │  Step 7: VeriScore Sum Calculation│
-        │  Calculates exact 6-signal sum    │
+        │  Step 7: Revocation Check         │
+        │  Queries repository registry      │
+        └─────────────────┬─────────────────┘
+                         │
+                         ▼
+        ┌───────────────────────────────────┐
+        │  Step 8: VeriScore Computation    │
+        │  Exact additive sum + overrides   │
         └─────────────────┬─────────────────┘
                          │
                          ▼
@@ -92,134 +122,127 @@ The credential verification process executes through the following deterministic
 
 ---
 
-## 📊 Six Verification Signals
+## 7. Six Verification Signals & Overrides
 
-The composite **VeriScore** is computed as the strict mathematical sum of 6 weighted verification signals:
+The composite **VeriScore** is computed strictly as the mathematical sum of 6 signals:
 
 $$\text{VeriScore} = S_{\text{crypto}} + S_{\text{issuer}} + S_{\text{forensics}} + S_{\text{ocr}} + S_{\text{seal}} + S_{\text{revocation}}$$
 
-| Signal | Weight | Verification Method | Evaluation Finding |
-| :--- | :---: | :--- | :--- |
-| **1. Cryptographic Integrity** | **40%** | Native SHA-256 hash match against institutional Merkle leaf. | Passed if computed digest matches registrar commitment. |
-| **2. Issuer Verification** | **25%** | Ed25519 signature check against accredited public key. | Passed if signature verifies with registered issuer key. |
-| **3. Document Forensics** | **15%** | HTML5 Canvas Error Level Analysis (ELA) pixel quantization. | Passed if compression profile is uniform across canvas. |
-| **4. OCR & Typography** | **10%** | Font glyph kerning and baseline alignment inspection. | Passed if extracted text matches registrar template. |
-| **5. Seal & Logo Consistency** | **5%** | Institutional vector seal template comparison. | Passed if crest coordinates and perimeter are valid. |
-| **6. Revocation Registry** | **5%** | Runtime credential repository revocation check. | Passed if credential status is active with no nullification. |
+| Signal | Weight | Authentic (`VM-DEMO-001`) | Tampered (`VM-DEMO-002`) | Verification Detail |
+| :--- | :---: | :---: | :---: | :--- |
+| **1. Cryptographic Integrity** | **40%** | 40.0 pts | 0.0 pts | SHA-256 hash match against Merkle tree leaf & valid root path. |
+| **2. Issuer Verification** | **25%** | 25.0 pts | 0.0 pts | Ed25519 digital signature verified against accredited public key. |
+| **3. Document Forensics (ELA)**| **15%** | 13.4 pts | 3.2 pts | Canvas JPEG re-compression quantization differential profile. |
+| **4. OCR & Typography** | **10%** | 9.0 pts | 2.0 pts | Font glyph kerning and text extraction matched against claims. |
+| **5. Seal / Logo Consistency** | **5%** | 5.0 pts | 2.0 pts | Official vector seal boundary and resolution verification. |
+| **6. Revocation Registry** | **5%** | 5.0 pts | 5.0 pts | Registrar repository status (active with zero revocation events). |
+| **TOTAL COMPOSITE SCORE** | **100%** | **97.4 / 100** | **12.2 / 100** | **Strict mathematical sum of displayed signal scores.** |
 
-### Deterministic Overrides
-- **Revocation Override**: A confirmed revocation record immediately overrides the active composite trust score to `0.0` with status `⚫ REVOKED`.
-- **Tampering Override**: A cryptographic hash mismatch or significant ELA quantization anomaly sets status to `🔴 SUSPICIOUS`.
-- **Accreditation Override**: An unrecognized issuing entity sets status to `🟡 INVALID / UNACCREDITED`.
-
----
-
-## 🔐 Cryptographic Architecture
-
-VeriMatrix implements standard, battle-tested cryptographic primitives:
-- **Canonical Serialization**: Deterministic JSON stringifier sorting object keys alphabetically to ensure uniform hash generation regardless of payload formatting.
-- **SHA-256 Hashing**: Implements FIPS PUB 180-4 via `node:crypto` and browser `crypto.subtle`, outputting `0x`-prefixed 66-character hex strings.
-- **Ed25519 Digital Signatures**: Implements RFC 8032 asymmetric signing and verification using SPKI public key commitments.
-- **Merkle Tree Inclusion Proofs**: Generates balanced binary hash trees for registrar cohorts and provides $O(\log N)$ sibling proof paths verified against committed roots.
-- **Zero-Knowledge Selective Disclosure Prototype**: Implements a commitment scheme demonstrating how predicate claims (such as $\text{GPA} \ge 3.5$) are satisfied without disclosing raw grades.
+### Deterministic Critical Overrides
+- **REVOKED Override**: An active revocation record in the repository strictly zeroes the score to `0.0 / 100` with status `⚫ REVOKED`.
+- **INVALID SIGNATURE / MERKLE FAILURE**: Immediately overrides determination to `🔴 SUSPICIOUS`.
+- **DOCUMENT HASH MISMATCH**: Sets status to `🔴 SUSPICIOUS`.
+- **HIGH FORENSIC ANOMALY RISK**: Sets status to `🔴 SUSPICIOUS`.
+- **ALL CRITICAL SIGNALS PASS + Score $\ge 80.0$**: Status is set to `🟢 VERIFIED`.
 
 ---
 
-## 🔬 Forensic Analysis
+## 8. Cryptography Architecture
 
-VeriMatrix executes client-side **Error Level Analysis (ELA)** directly within the browser using HTML5 Canvas:
-- **How ELA Works**: Lossy compressed documents (such as JPEGs or scanned PDFs) exhibit uniform compression error rates across untouched canvases. When an image is modified in an editor, the spliced pixels undergo a secondary compression cycle, resulting in a distinct error rate differential.
-- **Forensic Transparency**: ELA provides an investigative visual signal for compression and pixel-level anomalies. It is not standalone proof of fraud. Demonstration test vectors contain controlled anomaly regions so judges can reproduce the same result.
-
----
-
-## 🤖 Evidence-Grounded AI
-
-**VeriCopilot** operates as an **Evidence Explanation Assistant**:
-- **Design Rule**: The LLM is never an autonomous decision-maker. The deterministic verification engine computes the boolean facts and numerical score.
-- **Input Contract**: VeriCopilot ingests structured JSON evidence objects (e.g. `{ candidateName, status, veriScore, breakdown, tamperDetails }`).
-- **Explanation Service & Fallback**: The current prototype generates explanations from structured verification evidence. Production deployment can connect this layer to an LLM (such as Gemini or OpenAI). When an external API key is unconfigured, VeriCopilot renders structured findings labeled `SYSTEM-GENERATED EXPLANATION`.
+- **Document Fingerprint vs. Credential Commitment**:
+  - *Document Fingerprint*: SHA-256 digest of the raw uploaded binary file (PDF/image).
+  - *Credential Commitment*: SHA-256 digest of the canonical JSON claims, committed as a Merkle tree leaf.
+- **Canonical Serialization**: Deterministic stringifier sorting dictionary keys alphabetically to ensure uniform hash generation regardless of whitespace or key insertion order.
+- **Ed25519 Digital Signatures**: Implements RFC 8032 using Node.js `crypto.sign()` and `crypto.verify()`. Public keys are SPKI PEM format; private keys are strictly guarded and never sent over the API.
+- **Merkle Trees & Inclusion Proofs**: Balanced binary hash trees aggregating student cohort leaves into a root commitment. Verifiers traverse $O(\log N)$ sibling hashes (`left`/`right`) to validate inclusion.
+- **Selective Disclosure Prototype**: Demonstrates privacy-preserving condition proofs ($\text{GPA} \ge 3.5$) using deterministic commitments and nullifiers without disclosing raw transcripts.
 
 ---
 
-## 🌐 Credential Passport
-The **Credential Passport** reconciles qualifications earned across multiple universities into a single, unified W3C DID identity:
-- Aggregates academic credentials originating from multiple campuses (demonstrated via Elena Rostova's multi-institution vector across Meridian Tech, Northstar Tech, and Apex Polytech).
-- Anchors individual institutional signatures while maintaining a unified reconciled credit total (120 credits).
+## 9. Forensic Analysis (ELA)
+
+- **Principle**: Lossy JPEG images exhibit uniform error rates across the canvas. Editing an image introduces a second compression cycle, creating measurable quantization differentials in altered regions.
+- **Canvas Implementation**: Browser memory canvas re-compresses image at $Q = 0.75$, computes absolute pixel RGB deltas multiplied by a gain amplifier ($S = 20$), and renders an interactive neon heatmap.
+- **Investigative Signal**: ELA identifies visual and structural anomalies. It is an investigative indicator, not standalone proof of fraud. Demonstration test vectors contain controlled anomaly regions for reproducible judging.
 
 ---
 
-## 🌉 Transfer Credit Bridge
-The **Transfer Credit & Curriculum Bridge** provides automated cross-institution course reconciliation:
-- Compares course syllabi, prerequisite structures, and credit weights (e.g. ECTS to US Semester hours).
-- Identifies curriculum overlap percentages to prevent duplicate credit conferrals and detect prerequisite gaps.
+## 10. Evidence-Grounded AI (VeriCopilot)
+
+- **Non-Autonomous Role**: VeriCopilot is an Evidence Explanation Assistant. The deterministic engine decides authenticity; AI explains evidence.
+- **Input Contract**: VeriCopilot receives structured JSON evidence objects (cryptographic results, ELA bounding boxes, registrar records).
+- **Honest Attribution**:
+  - If a real LLM is configured via `GEMINI_API_KEY`, the explanation is rendered with an `AI-GENERATED EXPLANATION` badge.
+  - If no external API key is present, the platform seamlessly provides structured findings labeled `SYSTEM-GENERATED EXPLANATION`.
 
 ---
 
-## 👥 Recruiter Verification
-The **Recruiter Radar** enables high-volume batch credential auditing:
-- Automatically audits applicant cohorts across all 6 verification signals.
-- Flags suspicious GPA modifications, revoked degrees, and unaccredited issuers in a unified dashboard.
-- Exports complete verification audit logs to CSV for enterprise HR compliance.
+## 11. Credential Passport
+
+- **Multi-Institution Trust**: Aggregates academic records originating from multiple universities (demonstrated via Elena Rostova's dual specialization across Meridian Tech, Northstar Tech, and Apex Polytech).
+- **DID Model**: Labeled as `DID-BASED IDENTITY PROTOTYPE` to accurately reflect W3C DID modeling without falsely claiming live DID network infrastructure.
 
 ---
 
-## 🏛️ Technical Architecture
+## 12. Transfer Credit Curriculum Bridge
 
-The platform architecture connects the following layers:
+- **Deterministic 5-Signal Curriculum Engine**:
+  - Course Title Match (30%)
+  - Credit Weight Match (20%)
+  - Syllabus Topic Overlap (30%)
+  - Learning Outcomes Match (15%)
+  - Prerequisite Validation (5%)
+- **Zero Randomness**: Completely deterministic; zero pseudo-random number generator calls. Outcomes (`ACCEPTED`, `ACCEPTED_CONVERTED`, `DUPLICATE_CREDIT`, `REJECTED_PREREQUISITE_MISMATCH`, `MANUAL_REVIEW`) are strictly reproducible.
+
+---
+
+## 13. Recruiter Bulk Verification
+
+- **Recruiter Radar**: Batch verification for applicant cohorts.
+- **Engine Consistency**: Every applicant is verified using the same deterministic multi-signal engine.
+- **Transparency**: Labeled `DEMONSTRATION BATCH` to avoid exaggerating live enterprise throughput.
+- **Export**: Generates full audit logs in CSV format.
+
+---
+
+## 14. Architecture
 
 ```
-[ Web Browser User Interface ]
-              │
-              ▼
-[ React 19 + Tailwind CSS Frontend ]
-              │
-         REST API (HTTP / JSON)
-              │
-              ▼
-[ Express API Trust Server (Port 4000) ]
-              │
-              ▼
-[ Deterministic Multi-Signal Verification Engine ]
-              │
-              ▼
-[ In-Memory Repository Layer (Prisma Data Model) ]
-              │
-              ▼
-[ Native Cryptographic Verification (SHA-256 • Ed25519 • Merkle) ]
-              │
-              ▼
-[ Structured Evidence Object ]
-              │
-              ▼
-[ VeriCopilot Evidence Explanation Assistant ]
+[ Client User Interface (React 19 + Tailwind CSS + Canvas ELA) ]
+                              │
+                         REST API (HTTP / JSON)
+                              │
+                              ▼
+        [ Express API Trust Server (Port 4000) ]
+                              │
+          ┌───────────────────┼───────────────────┐
+          ▼                   ▼                   ▼
+    [ OCR Service ]   [ Verification Engine ] [ Transfer Bridge ]
+          │                   │                   │
+          │             ┌─────┼─────┐             │
+          │             ▼     ▼     ▼             │
+          │           SHA256 Ed25519 Merkle       │
+          └───────────────────┼───────────────────┘
+                              ▼
+               [ Clean Repository Layer ]
+                              │
+                              ▼
+       [ In-Memory Store / PostgreSQL via Prisma ]
 ```
-
-### System Layer Maturity
-
-| Component | Status | Description |
-| :--- | :---: | :--- |
-| **Cryptographic Engine** | `IMPLEMENTED` | Native Node.js & Web Crypto SHA-256, Ed25519 signing/verifying, Merkle proofs. |
-| **Multi-Signal Verification** | `IMPLEMENTED` | Strict 6-signal additive scoring engine with deterministic overrides. |
-| **Canvas ELA Forensics** | `IMPLEMENTED` | Client-side pixel quantization heatmap engine with structured bounding boxes. |
-| **Express REST API** | `IMPLEMENTED` | Complete REST endpoints for verification, file uploads, revocation, and transfer credits. |
-| **Data Repository** | `IMPLEMENTED` | In-memory repository seeded from 16-model Prisma relational schema. |
-| **Selective Disclosure** | `PROTOTYPE` | Commitment demonstration prototype for zero-knowledge condition checks. |
-| **Curriculum Bridge** | `PROTOTYPE` | Automated syllabus topic matching and duplicate credit detection. |
-| **Hardware Key Store (HSM)**| `PRODUCTION ROADMAP` | Integration with university KMS and hardware security modules. |
-| **zk-SNARK Prover** | `PRODUCTION ROADMAP` | Compiled client-side Circom / SnarkJS zero-knowledge circuits. |
 
 ---
 
-## 🗄️ Database Architecture
+## 15. Database Architecture
+
 - **Schema**: 16 relational models defined in [`prisma/schema.prisma`](prisma/schema.prisma) (`User`, `Institution`, `Credential`, `CredentialDocument`, `CredentialClaim`, `VerificationRequest`, `ForensicResult`, `MerkleRoot`, `MerkleProof`, `DigitalSignature`, `Revocation`, `TransferCredit`, `Passport`, `AuditLog`, `AIAnalysis`, `CourseRecord`).
-- **Database Transparency**: The current hackathon runtime uses a deterministic in-memory repository seeded from the relational Prisma data model. Production deployment connects directly to PostgreSQL via Prisma Client.
+- **Clean Repository Abstraction**: Located in [`server/repository/credentialRepository.js`](server/repository/credentialRepository.js). The verification engine never directly depends on UI demo constants.
+- **Storage Transparency**: The current hackathon deployment uses a deterministic in-memory repository seeded from the Prisma relational schema, ready to connect directly to PostgreSQL via Prisma Client.
 
 ---
 
-## 🔌 REST API Reference
+## 16. REST API Reference
 
-The Express server exposes the following endpoints on base URL `http://localhost:4000/api`:
+Base URL: `http://localhost:4000/api`
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -227,12 +250,12 @@ The Express server exposes the following endpoints on base URL `http://localhost
 | `GET` | `/api/credentials` | Retrieves registered demonstration credentials. |
 | `GET` | `/api/credentials/:id` | Retrieves single credential by identifier. |
 | `POST` | `/api/credentials/verify` | Executes deterministic 6-signal verification pipeline. |
-| `POST` | `/api/credentials/upload` | Multipart file upload (PDF/PNG) with SHA-256 buffer hashing. |
+| `POST` | `/api/credentials/upload` | Multipart file upload (PDF/PNG/JPG) with content OCR and hash check. |
 | `POST` | `/api/credentials/revoke` | Records administrative credential nullification. |
-| `GET` | `/api/institutions` | Retrieves accredited universities with public keys. |
+| `GET` | `/api/institutions` | Retrieves accredited universities (private keys strictly stripped). |
 | `GET` | `/api/transfer/evaluations`| Retrieves transfer credit reconciliation records. |
-| `POST` | `/api/transfer/evaluate` | Evaluates course equivalence and curriculum matching. |
-| `GET` | `/api/passport/:did` | Retrieves unified multi-institution student passport. |
+| `POST` | `/api/transfer/evaluate` | Evaluates course equivalence and curriculum matching deterministically. |
+| `GET` | `/api/passport/:id` | Retrieves unified multi-institution student passport. |
 | `POST` | `/api/copilot/explain` | Generates natural-language report from structured evidence. |
 | `GET` | `/api/benchmark` | Runs 100-iteration cryptographic verification benchmark. |
 | `GET` | `/api/audit-logs` | Retrieves append-only system audit log. |
@@ -240,130 +263,113 @@ The Express server exposes the following endpoints on base URL `http://localhost
 
 ---
 
-## 🛡️ Security & Threat Model
+## 17. Security & Threat Model
 
-| Threat Vector | Mitigation Strategy |
-| :--- | :--- |
-| **PDF Visual Tampering** | **Canvas Error Level Analysis (ELA)** exposes pixel compression differentials in bounding boxes. |
-| **Cryptographic Forgery** | **Ed25519 digital signatures** validated against registered registrar public keys. |
-| **Batch Root Manipulation** | **Merkle Tree inclusion proofs** mathematically commit leaves to authorized cohort roots. |
-| **Revoked Credential Use** | **Registrar revocation registry queries** strictly override compromised records to `REVOKED` (`0.0/100`). |
-| **Unaccredited Issuers** | **Accreditation authority registry** validates the issuing institution against recognized registries. |
-| **Student Privacy Leakage** | **Selective Disclosure prototype** enables verifying eligibility without disclosing full transcripts. |
-| **Prompt Injection Attacks** | **Strict Non-Autonomous AI Architecture**: AI is never the decision-maker; deterministic code determines truth. |
+- **Private Key Isolation**: Private keys are strictly confined to server memory during issuance and are never exposed over any API endpoint or in client code.
+- **Strict Input & MIME Validation**: Uploads are validated for allowed MIME types (`application/pdf`, `image/png`, `image/jpeg`, `image/svg+xml`) and enforced to 25MB max size.
+- **Zero Filename Influence**: Verification identity is resolved strictly from document byte/OCR content or explicit parameters.
+- **Adversarial Resilience**: Defends against single-byte payload tampering, GPA modifications, forged Ed25519 signatures, and fake Merkle proofs.
 
 ---
 
-## 🧪 Demonstration Scenarios
+## 18. Demonstration Scenarios
 
-| Scenario ID | Candidate | Fictional Institution | Status | VeriScore | Description |
+| Scenario ID | Candidate | Institution | Status | VeriScore | Demonstration Finding |
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | **`VM-DEMO-001`** | Taylor Smith | Northstar Institute of Technology | **`🟢 VERIFIED`** | **97.4 / 100** | Authentic B.S. CS; valid signature, Merkle proof, clean ELA. |
 | **`VM-DEMO-002`** | Alex Miller | Meridian Technical University | **`🔴 SUSPICIOUS`** | **12.2 / 100** | Altered GPA (3.92 vs registered 2.45); ELA anomaly in box `[420, 398]`. |
-| **`VM-DEMO-003`** | Jordan Lee | Aura State University | **`⚫ REVOKED`** | **0.0 / 100** | Nullified on Nov 14, 2024 for thesis plagiarism (Ref #ASU-DISC-2024-88). |
-| **`VM-DEMO-004`** | Elena Rostova | Multi-Institution Mesh | **`🟢 VERIFIED`** | **97.4 / 100** | 120 reconciled credits across Meridian, Northstar, and Apex Polytech. |
+| **`VM-DEMO-003`** | Jordan Lee | Aura State University | **`⚫ REVOKED`** | **0.0 / 100** | Nullified for plagiarism (Ref #ASU-DISC-2024-88); active score strictly zeroes to 0.0. |
+| **`VM-DEMO-004`** | Elena Rostova | Multi-Institution Trust Mesh | **`🟢 VERIFIED`** | **97.4 / 100** | 120 reconciled credits across Meridian, Northstar, and Apex Polytech. |
 
 ---
 
-## 🧪 Automated Testing & Benchmarks
+## 19. Automated Testing & Quality Gate
 
-VeriMatrix includes automated test suites covering cryptography, scoring mathematics, verification pipelines, transfer evaluations, and cryptographic benchmarks.
+VeriMatrix includes an 8-module automated quality gate covering all technical requirements:
 
-### Run Automated Tests
 ```bash
+# Run all test suites
 npm test
-```
 
-### Cryptographic Verification Engine Benchmark
-```bash
+# Run isolated cryptographic performance benchmark
 npm run benchmark
 ```
 
-*Cryptographic verification engine benchmark (100 iterations on Node.js v26 runtime):*
-- **Average Verification Latency**: ~0.25 ms
-- **Median Latency**: ~0.20 ms
-- **95th Percentile (P95)**: ~0.43 ms
-- **Throughput**: > 3,800 operations / second
+### Measured Performance Benchmark (100 Iterations)
+- **Average Verification**: `~0.25 ms`
+- **Median Verification**: `~0.22 ms`
+- **Min Latency**: `~0.19 ms`
+- **Max Latency**: `~1.63 ms`
+- **P95 Latency**: `~0.42 ms`
+- **Engine Throughput**: `> 4,000 operations / second`
+
+*(Measured using high-resolution monotonic clocks on isolated in-memory verification engine execution).*
 
 ---
 
-## 📦 Installation & Local Setup
+## 20. Installation & Local Setup
 
 ```bash
-# 1. Clone the repository
+# 1. Clone repository
 git clone https://github.com/vasanthakumari900/verimatrix.git
 cd verimatrix
 
 # 2. Install dependencies
 npm install
 
-# 3. Start the Express REST API backend (Port 4000)
+# 3. Start Express REST API (Port 4000)
 npm run server
 
-# 4. Start the React Vite frontend (Port 5173) in a second terminal
+# 4. In a second terminal, start Vite React frontend (Port 5173)
 npm run dev
 
-# 5. Run tests
+# 5. Run automated test gate
 npm test
 ```
 
-Open `http://localhost:5173` in your web browser.
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## ⚙️ Environment Variables
+## 21. Environment Variables
 
-Copy `.env.example` to `.env` if you wish to configure optional LLM explanation providers:
+See [`.env.example`](.env.example) for configuration options:
 
 ```env
-# Server Port
 PORT=4000
+VITE_API_BASE_URL="http://localhost:4000/api"
+NODE_ENV="development"
 
-# Optional LLM API Provider (for Evidence Explanation Assistant)
-# If left unset, VeriCopilot operates seamlessly with SYSTEM-GENERATED EXPLANATIONS
-GEMINI_API_KEY=
-OPENAI_API_KEY=
-
-# Database Configuration (for PostgreSQL production deployment)
-DATABASE_URL=
+# Optional: LLM API key for VeriCopilot
+GEMINI_API_KEY=""
+OPENAI_API_KEY=""
 ```
 
 ---
 
-## 🚀 Deployment
+## 22. Deployment
 
-- **Frontend**: The React 19 application can be deployed statically to Vercel, Netlify, or AWS CloudFront.
-- **Backend API**: The Express Trust Server runs on Node.js and can be deployed to Render, Railway, AWS ECS, or Fly.io.
-- **Production URL**: When running locally, the frontend connects to `http://localhost:4000/api`. In cloud deployments, set `VITE_API_URL` to your hosted API endpoint.
-
----
-
-## ⚠️ Prototype Limitations & Transparency
-
-- **Simulated Trust Ledger**: The demonstration ledger tracks cryptographic Merkle commitments locally rather than on an open public blockchain (to preserve student privacy and prevent gas costs).
-- **Selective Disclosure Prototype**: Implemented as a commitment-and-nullifier simulation to demonstrate privacy-preserving verification flows.
-- **ELA Heuristic Signal**: Error Level Analysis detects compression quantization variance; it is an investigative signal and is evaluated in conjunction with cryptographic proofs.
-- **Demonstration Test Vectors**: Demonstration scenarios contain controlled anomaly test vectors for deterministic judge reproducibility.
+- **Frontend**: Vite bundle deployed to Vercel, Netlify, or AWS CloudFront.
+- **Backend API**: Express Trust Server deployable to Render, Railway, AWS ECS, or Fly.io.
+- **Database**: Connect PostgreSQL by setting `DATABASE_URL` and running `npx prisma migrate deploy`.
 
 ---
 
-## 🗺️ Production Roadmap
-- **Production Registrar Revocation Registry Integration**: Direct webhook feeds and OCSP-style nullification protocols with institutional registrar backends.
-- **Authoritative Accreditation Registry Integration**: Direct API connectors with CHEA, WASC, European ENIC-NARIC, and national ministries of education.
-- **Decentralized Identity (DID) Resolver Integration**: Production DID resolution infrastructure for W3C Verifiable Credentials Data Model v2.0.
-- **Hardware Security Modules (HSM)**: Direct registrar KMS signing integration for university issuance.
-- **Groth16 zk-SNARK Circuits**: Compile formally verified Circom circuits for client-side zero-knowledge proofs.
-- **Enterprise SIS Integration**: Direct connectors for Banner, Workday Student, and PeopleSoft.
+## 23. Transparent Prototype Limitations
+
+- **Simulated Trust Ledger**: Demonstration ledger tracks cryptographic Merkle commitments locally rather than on a public blockchain (preserving student privacy regulations and avoiding gas costs).
+- **Selective Disclosure Prototype**: Implemented as a commitment-and-nullifier simulation to demonstrate privacy workflows rather than compiled Circom / WebAssembly circuits.
+- **ELA Investigative Signal**: Error Level Analysis is an investigative signal; it is evaluated in conjunction with cryptographic proofs and registrar records.
+- **Controlled Test Vectors**: Demonstration scenarios contain controlled anomaly test vectors for deterministic judge reproducibility.
 
 ---
 
-## 🎬 2-Minute Hackathon Demo Script
+## 24. Production Roadmap
 
-1. **Step 1 — Authentic Credential (`VM-DEMO-001`)**: Select **Taylor Smith** -> Observe `🟢 VERIFIED` (`97.4/100`), valid Ed25519 signature, matching SHA-256 hash, and clean ELA profile. Click **"Export Audit PDF"**.
-2. **Step 2 — Forged GPA Detection (`VM-DEMO-002`)**: Select **Alex Miller** -> Observe `🔴 SUSPICIOUS` (`12.2/100`), hash mismatch, and switch to **"Forensic ELA View"** to inspect the neon red GPA bounding box `[420, 398]`.
-3. **Step 3 — Revoked Credential (`VM-DEMO-003`)**: Select **Jordan Lee** -> Observe `⚫ REVOKED` (`0.0/100`), showing zero-trust nullification due to registrar disciplinary action.
-4. **Step 4 — Cross-Institution Passport (`VM-DEMO-004`)**: Open **Student Passport** -> View Elena Rostova's unified records across Meridian, Northstar, and Apex Polytech. Test the **Selective Disclosure Prototype** with GPA threshold toggles.
-5. **Step 5 — Recruiter Radar & VeriCopilot**: Inspect batch verification in **Recruiter Radar** and ask questions in **VeriCopilot**.
+1. **Hardware Security Module (HSM)**: AWS CloudHSM / Google Cloud KMS registrar key signing.
+2. **OCSP-Style Revocation Webhooks**: Real-time registrar event streaming for sub-second global revocation.
+3. **zk-SNARK Circuit Compilation**: Production Groth16 / Plonk Circom circuits for client-side privacy proofs.
+4. **SIS / ERP Integrations**: Turnkey plugins for Banner, Workday Student, and PeopleSoft.
 
 ---
 

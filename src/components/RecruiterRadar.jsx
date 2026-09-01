@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Users, ShieldAlert, CheckCircle2, AlertTriangle, XCircle, Download, Search, Sparkles, Filter, RefreshCw, ArrowRight } from "lucide-react";
 import { BATCH_CANDIDATES, TEST_SCENARIOS } from "../data/mockData";
+import { calculateVeriScore } from "../utils/scoring";
 import confetti from "canvas-confetti";
 
 export default function RecruiterRadar({ onSelectCandidateScenario }) {
@@ -12,13 +13,27 @@ export default function RecruiterRadar({ onSelectCandidateScenario }) {
   const handleRunBatchScan = () => {
     setIsBulkScanning(true);
     setTimeout(() => {
+      const audited = candidates.map(c => {
+        const scenario = c.scenarioRef ? TEST_SCENARIOS.find(s => s.id === c.scenarioRef) : null;
+        if (scenario) {
+          const scoreResult = calculateVeriScore(scenario);
+          return {
+            ...c,
+            score: scoreResult.score,
+            status: scoreResult.status,
+            riskLevel: scoreResult.status === "VERIFIED" ? "LOW" : scoreResult.status === "SUSPICIOUS" ? "CRITICAL" : "HIGH"
+          };
+        }
+        return c;
+      });
+      setCandidates(audited);
       setIsBulkScanning(false);
       confetti({
         particleCount: 75,
         spread: 60,
         origin: { y: 0.6 }
       });
-    }, 600);
+    }, 400);
   };
 
   const filteredCandidates = candidates.filter(c => {

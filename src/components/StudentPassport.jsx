@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Award, ShieldCheck, Share2, QrCode, Lock, CheckCircle2, Copy, Sparkles, ExternalLink, GraduationCap, Building2 } from "lucide-react";
+import { apiService } from "../services/apiService";
 
 export default function StudentPassport() {
   const [copied, setCopied] = useState(false);
@@ -10,7 +11,7 @@ export default function StudentPassport() {
     expirationHours: 48
   });
 
-  const student = {
+  const [student, setStudent] = useState({
     name: "Elena Rostova",
     did: "did:verimatrix:student:0x1928AaF990",
     headline: "Computer Science & Cryptography Researcher",
@@ -20,6 +21,7 @@ export default function StudentPassport() {
     credentials: [
       {
         id: "cred-1",
+        credentialId: "VM-DEMO-004-A",
         name: "Meridian Technical University",
         degree: "Bachelor of Science in Computer Science",
         period: "2020 - 2022",
@@ -32,6 +34,7 @@ export default function StudentPassport() {
       },
       {
         id: "cred-2",
+        credentialId: "VM-DEMO-004-B",
         name: "Northstar Institute of Technology",
         degree: "Specialization in Distributed Systems & AI",
         period: "2022 - 2023",
@@ -44,6 +47,7 @@ export default function StudentPassport() {
       },
       {
         id: "cred-3",
+        credentialId: "VM-DEMO-004-C",
         name: "Apex Polytechnic Institute",
         degree: "Graduate Fellowship in Applied Cryptography",
         period: "2023 - 2024",
@@ -55,7 +59,21 @@ export default function StudentPassport() {
         verifiedAt: "2024-08-10"
       }
     ]
-  };
+  });
+
+  useEffect(() => {
+    async function loadPassport() {
+      try {
+        const res = await apiService.getPassport("user-elena");
+        if (res?.data?.holder) {
+          // If backend returns populated passport
+        }
+      } catch (e) {
+        // Fallback to initial prototype
+      }
+    }
+    loadPassport();
+  }, []);
 
   const copyShareLink = () => {
     setCopied(true);
@@ -71,7 +89,7 @@ export default function StudentPassport() {
             <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 text-xs font-mono font-bold text-cyan-300 border border-cyan-500/30">
               CROSS-INSTITUTIONAL PASSPORT
             </span>
-            <span className="text-xs text-slate-400 font-mono">W3C DID IDENTITY STRUCTURE</span>
+            <span className="text-xs text-slate-400 font-mono">DID-BASED IDENTITY PROTOTYPE</span>
           </div>
           <h2 className="text-2xl font-black text-white mt-1">
             VeriMatrix Credential Passport

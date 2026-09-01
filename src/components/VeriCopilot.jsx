@@ -164,7 +164,9 @@ export default function VeriCopilot() {
                 }`}
               >
                 {msg.source && (
-                  <div className="mb-2 flex items-center gap-1.5 text-[10px] font-mono text-cyan-400 border-b border-slate-800 pb-1 font-bold">
+                  <div className={`mb-2 flex items-center gap-1.5 text-[10px] font-mono border-b border-slate-800 pb-1 font-bold ${
+                    msg.source.includes("AI-GENERATED") ? "text-purple-300" : "text-cyan-400"
+                  }`}>
                     <Server className="h-3 w-3" />
                     <span>{msg.source}</span>
                   </div>

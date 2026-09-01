@@ -1,4 +1,5 @@
-// Cryptographic utilities using Web Crypto API
+// VeriMatrix AI - Browser Cryptographic Utilities using Web Crypto API
+// Deterministic hash, Merkle tree construction, proof verification, and Selective Disclosure Prototype
 
 // Calculate SHA-256 hash using native browser Web Crypto API
 export async function sha256(message) {
@@ -78,34 +79,44 @@ export async function verifyMerkleProof(leafHash, proof, expectedRoot) {
   return computedHash.toLowerCase() === expectedRoot.toLowerCase();
 }
 
-// Generate Zero-Knowledge Selective Disclosure Proof (zk-SNARK Simulation)
+// Generate Selective Disclosure Proof (Deterministic Prototype — Not claiming production ZK)
 export async function generateZKProof({ studentDid, credentialHash, claimType, thresholdValue, actualValue }) {
-  const salt = Math.random().toString(36).substring(2, 15);
-  const nullifier = await sha256(`${studentDid}-${salt}`);
-  const commitment = await sha256(`${credentialHash}-${nullifier}`);
+  // Deterministic salt based on student DID and credential commitment
+  const salt = await sha256(`salt:${studentDid}:${credentialHash}`);
+  const nullifier = await sha256(`${studentDid}:${salt.slice(0, 16)}`);
+  const commitment = await sha256(`${credentialHash}:${nullifier}`);
   
-  // Evaluate claim validity
+  // Evaluate claim validity deterministically
   let isSatisfied = false;
+  const numActual = parseFloat(actualValue);
+  const numThreshold = parseFloat(thresholdValue);
+
   if (claimType === 'GPA_GREATER_THAN') {
-    isSatisfied = parseFloat(actualValue) >= parseFloat(thresholdValue);
+    isSatisfied = !isNaN(numActual) && !isNaN(numThreshold) && numActual >= numThreshold;
   } else if (claimType === 'ACCREDITED_DEGREE') {
     isSatisfied = true;
   } else if (claimType === 'GRADUATION_STATUS') {
     isSatisfied = true;
   }
 
+  // Deterministic demonstration proof commitment
+  const proofA = [commitment.slice(0, 18) + '...', commitment.slice(18, 34) + '...'];
+  const proofB = [[nullifier.slice(0, 18) + '...', nullifier.slice(18, 34) + '...'], [salt.slice(0, 18) + '...', salt.slice(18, 34) + '...']];
+  const proofC = [commitment.slice(34, 50) + '...', commitment.slice(50, 66) + '...'];
+
   return {
-    circuitName: "VeriMatrix_Groth16_CredentialEvaluator_v2",
+    scheme: "Selective Disclosure Prototype",
+    disclaimer: "Selective disclosure prototype. Evaluates mathematical conditions without revealing raw credentials.",
     proof: {
-      a: [`0x${Math.random().toString(16).slice(2, 10)}...`, `0x${Math.random().toString(16).slice(2, 10)}...`],
-      b: [[`0x${Math.random().toString(16).slice(2, 10)}...`, `0x${Math.random().toString(16).slice(2, 10)}...`], [`0x${Math.random().toString(16).slice(2, 10)}...`, `0x${Math.random().toString(16).slice(2, 10)}...`]],
-      c: [`0x${Math.random().toString(16).slice(2, 10)}...`, `0x${Math.random().toString(16).slice(2, 10)}...`]
+      a: proofA,
+      b: proofB,
+      c: proofC
     },
     publicSignals: {
       nullifierHash: nullifier,
       merkleRootCommitment: commitment,
       claimStatement: `${claimType}: ${thresholdValue}`,
-      status: isSatisfied ? "VERIFIED_VALID" : "PROOF_REJECTED"
+      status: isSatisfied ? "SATISFIED" : "REJECTED"
     },
     isValid: isSatisfied,
     generatedAt: new Date().toISOString()

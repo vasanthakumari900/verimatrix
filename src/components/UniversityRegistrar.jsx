@@ -2,12 +2,13 @@ import React, { useState } from "react";
 import { Database, Plus, CheckCircle2, AlertOctagon, Upload, Sparkles, Hash, Layers, ShieldAlert, Cpu } from "lucide-react";
 import { REGISTERED_INSTITUTIONS } from "../data/mockData";
 import { buildMerkleTree, sha256 } from "../utils/cryptoUtils";
+import { apiService } from "../services/apiService";
 import confetti from "canvas-confetti";
 
 export default function UniversityRegistrar() {
   const [selectedInst, setSelectedInst] = useState(REGISTERED_INSTITUTIONS[0]);
   const [students, setStudents] = useState([
-    { id: 1, name: "Taylor Smith", degree: "B.S. Computer Science", gpa: "3.82", date: "2024-05-28", status: "PENDING" },
+    { id: 1, name: "Taylor Smith", degree: "B.S. Computer Science", gpa: "3.82", date: "2024-05-28", status: "PENDING", credentialId: "VM-DEMO-001" },
     { id: 2, name: "Liam Chen", degree: "B.S. Electrical Engineering", gpa: "3.88", date: "2024-05-28", status: "PENDING" },
     { id: 3, name: "Sophia Patel", degree: "M.S. Distributed Systems", gpa: "3.95", date: "2024-05-28", status: "PENDING" },
     { id: 4, name: "Carlos Mendez", degree: "B.S. Data Science", gpa: "3.72", date: "2024-05-28", status: "PENDING" }
@@ -17,6 +18,10 @@ export default function UniversityRegistrar() {
   const [merkleResult, setMerkleResult] = useState(null);
   const [isAnchored, setIsAnchored] = useState(false);
   const [revokedIds, setRevokedIds] = useState(new Set());
+  const [revokeInputId, setRevokeInputId] = useState("VM-DEMO-001");
+  const [revokeReason, setRevokeReason] = useState("Academic integrity infraction confirmed by registrar inquiry.");
+  const [revokeFeedback, setRevokeFeedback] = useState(null);
+  const [isRevoking, setIsRevoking] = useState(false);
 
   const handleAddStudent = (e) => {
     e.preventDefault();
@@ -52,16 +57,53 @@ export default function UniversityRegistrar() {
     });
   };
 
-  const toggleRevocation = (id) => {
+  const handleDirectRevoke = async (e) => {
+    e.preventDefault();
+    if (!revokeInputId) return;
+
+    setIsRevoking(true);
+    try {
+      const res = await apiService.revokeCredential(revokeInputId.trim(), revokeReason, `${selectedInst.name} Registrar`);
+      if (res?.success) {
+        setRevokeFeedback({
+          type: "success",
+          message: `✓ Credential ${revokeInputId.trim()} officially REVOKED. Repository nullifier recorded. Active trust score zeroes to 0.0.`
+        });
+        confetti({
+          particleCount: 70,
+          spread: 60,
+          origin: { y: 0.6 }
+        });
+      }
+    } catch (err) {
+      setRevokeFeedback({
+        type: "error",
+        message: `Revocation failed: ${err.message}`
+      });
+    } finally {
+      setIsRevoking(false);
+    }
+  };
+
+  const toggleRevocation = async (student) => {
+    const isCurrentlyRevoked = revokedIds.has(student.id);
     setRevokedIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
+      if (next.has(student.id)) {
+        next.delete(student.id);
       } else {
-        next.add(id);
+        next.add(student.id);
       }
       return next;
     });
+
+    if (!isCurrentlyRevoked && student.credentialId) {
+      try {
+        await apiService.revokeCredential(student.credentialId, "Administrative nullification by registrar", `${selectedInst.name} Registrar`);
+      } catch (e) {
+        console.warn("Revocation repository notice:", e.message);
+      }
+    }
   };
 
   return (
@@ -138,7 +180,7 @@ export default function UniversityRegistrar() {
                         <td className="py-2.5 text-center text-emerald-400 font-bold">{student.gpa}</td>
                         <td className="py-2.5 text-center">
                           <button
-                            onClick={() => toggleRevocation(student.id)}
+                            onClick={() => toggleRevocation(student)}
                             className={`px-2 py-0.5 rounded text-[10px] font-bold transition ${
                               isRevoked 
                                 ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" 
@@ -253,15 +295,53 @@ export default function UniversityRegistrar() {
             </div>
           </div>
 
-          {/* Decentralized Revocation Switchboard Info */}
-          <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-4 shadow-xl backdrop-blur-xl">
-            <div className="flex items-center gap-2 text-amber-400 font-bold text-xs mb-1 font-mono">
+          {/* Decentralized Revocation Switchboard Info & Interactive Console */}
+          <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-4 shadow-xl backdrop-blur-xl space-y-3">
+            <div className="flex items-center gap-2 text-amber-400 font-bold text-xs font-mono">
               <ShieldAlert className="h-4 w-4" />
-              <span>Decentralized Revocation Registry</span>
+              <span>Decentralized Revocation Switchboard (Attack 6 Test)</span>
             </div>
             <p className="text-xs text-slate-300 font-sans leading-relaxed">
-              Revoking a credential commits a cryptographic nullifier hash to the network. Verifiers instantly reject tampered or revoked qualifications worldwide in sub-seconds.
+              Revoking an issued qualification records an official nullifier in the repository registry. Verifiers instantly reject tampered or revoked qualifications worldwide with a 0.0 active trust score.
             </p>
+
+            <form onSubmit={handleDirectRevoke} className="space-y-2 border-t border-slate-800/80 pt-3">
+              <div>
+                <label className="text-[10px] font-mono text-slate-400 block mb-1">Target Credential ID to Revoke:</label>
+                <input
+                  type="text"
+                  value={revokeInputId}
+                  onChange={(e) => setRevokeInputId(e.target.value)}
+                  placeholder="e.g. VM-DEMO-001"
+                  className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-amber-300 font-mono focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono text-slate-400 block mb-1">Formal Legal Reason:</label>
+                <input
+                  type="text"
+                  value={revokeReason}
+                  onChange={(e) => setRevokeReason(e.target.value)}
+                  className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-300 placeholder-slate-600 focus:border-amber-500 focus:outline-none font-sans"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isRevoking}
+                className="w-full flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-rose-500 font-sans shadow-md shadow-rose-900/30"
+              >
+                <AlertOctagon className="h-4 w-4" />
+                <span>{isRevoking ? "Broadcasting Revocation..." : "Execute Institutional Revocation"}</span>
+              </button>
+
+              {revokeFeedback && (
+                <div className={`p-2 rounded text-[11px] font-mono ${
+                  revokeFeedback.type === 'success' ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800' : 'bg-rose-950/60 text-rose-300 border border-rose-800'
+                }`}>
+                  {revokeFeedback.message}
+                </div>
+              )}
+            </form>
           </div>
         </div>
 

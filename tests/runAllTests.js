@@ -1,4 +1,4 @@
-// VeriMatrix AI - Comprehensive Master Test Runner
+// VeriMatrix AI - Comprehensive Master Quality Gate & Test Runner
 console.log(`
 ======================================================
   VERIMATRIX AI — AUTOMATED QUALITY GATE & TEST SUITE
@@ -11,6 +11,8 @@ try {
   await import('./verification.test.js');
   await import('./transfer.test.js');
   await import('./credibilityPatch.test.js');
+  await import('./adversarial.test.js');
+  await import('./api.test.js');
   await import('./benchmark.js');
 
   console.log(`
