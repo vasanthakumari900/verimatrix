@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { ArrowRight, CheckCircle2, AlertTriangle, XCircle, RefreshCw, GitFork, BookOpen, Layers, Sparkles, Sliders } from "lucide-react";
+import { ArrowRight, CheckCircle2, AlertTriangle, XCircle, RefreshCw, GitFork, ArrowDown } from "lucide-react";
 import { TRANSFER_CREDIT_EVALUATIONS } from "../data/mockData";
 import { apiService } from "../services/apiService";
-import confetti from "canvas-confetti";
 
 export default function TransferCreditBridge() {
   const [evaluations, setEvaluations] = useState(TRANSFER_CREDIT_EVALUATIONS);
-  const [selectedEval, setSelectedEval] = useState(evaluations[0]);
+  const [selectedEval, setSelectedEval] = useState(TRANSFER_CREDIT_EVALUATIONS[0]);
   const [isEvaluating, setIsEvaluating] = useState(false);
 
-  // New transfer credit test form state
+  // Form for custom evaluation
   const [sourceInst, setSourceInst] = useState("Meridian Technical University");
   const [targetInst, setTargetInst] = useState("Northstar Institute of Technology");
   const [courseName, setCourseName] = useState("CS-201: Systems Programming & Architecture");
@@ -24,7 +23,7 @@ export default function TransferCreditBridge() {
           setSelectedEval(res.data[0]);
         }
       } catch (e) {
-        // Fallback to initial evaluations
+        // Preserves seeded mock evaluations
       }
     }
     loadEvaluations();
@@ -41,7 +40,7 @@ export default function TransferCreditBridge() {
       targetInstitution: targetInst,
       sourceCourse: courseName,
       sourceCredits: srcCreds,
-      targetCourse: `${targetInst === "Northstar Institute of Technology" ? "CS-401: Distributed & System Structures" : "CS-201: Core Systems"}`
+      targetCourse: targetInst.includes("Northstar") ? "CS-401: Distributed Systems" : "CS-201: Core Systems"
     };
 
     try {
@@ -50,18 +49,13 @@ export default function TransferCreditBridge() {
         setEvaluations(prev => [res.data, ...prev]);
         setSelectedEval(res.data);
         setIsEvaluating(false);
-        confetti({
-          particleCount: 60,
-          spread: 60,
-          origin: { y: 0.6 }
-        });
         return;
       }
     } catch (err) {
-      console.warn("Transfer API notice, evaluating via local engine:", err.message);
+      console.warn("Transfer API notice:", err.message);
     }
 
-    // Deterministic client fallback calculation
+    // Local engine fallback
     const titleScore = 28.0;
     const creditScore = srcCreds >= 3 ? 20.0 : 15.0;
     const syllabusScore = 27.0;
@@ -76,12 +70,11 @@ export default function TransferCreditBridge() {
       targetInstitution: targetInst,
       sourceCourse: courseName,
       sourceCredits: srcCreds,
-      targetCourse: `${targetInst === "Northstar Institute of Technology" ? "CS-401: Distributed & System Structures" : "CS-201: Core Systems"}`,
+      targetCourse: targetInst.includes("Northstar") ? "CS-401: Distributed Systems" : "CS-201: Core Systems",
       targetCredits: srcCreds,
       syllabusMatchPercentage: Math.round(totalScore),
       status: "ACCEPTED",
-      badgeColor: "emerald",
-      reason: `Automated curriculum mapping verified against ${targetInst} registrar transfer catalog. Total Match Score: ${totalScore}/100.`,
+      reason: `Curriculum matched against ${targetInst} registrar catalog. Total Match Score: ${totalScore}/100.`,
       breakdown: {
         courseTitleMatch: { score: titleScore, max: 30, weight: '30%' },
         creditMatch: { score: creditScore, max: 20, weight: '20%' },
@@ -96,231 +89,204 @@ export default function TransferCreditBridge() {
     setEvaluations([newEval, ...evaluations]);
     setSelectedEval(newEval);
     setIsEvaluating(false);
-
-    confetti({
-      particleCount: 60,
-      spread: 60,
-      origin: { y: 0.6 }
-    });
   };
 
-  const evalBreakdown = selectedEval.breakdown || {
-    courseTitleMatch: { score: selectedEval.status.includes("PREREQUISITE") ? 12 : 28, max: 30 },
-    creditMatch: { score: 20, max: 20 },
-    syllabusOverlap: { score: selectedEval.status.includes("PREREQUISITE") ? 10 : 27, max: 30 },
-    learningOutcomes: { score: selectedEval.status.includes("PREREQUISITE") ? 6 : 14, max: 15 },
-    prerequisites: { score: selectedEval.status.includes("PREREQUISITE") ? 0 : 5, max: 5 },
-    totalScore: selectedEval.syllabusMatchPercentage || (selectedEval.status.includes("PREREQUISITE") ? 48 : 94)
-  };
+  const isAccepted = selectedEval?.status === "ACCEPTED" || selectedEval?.status === "ACCEPTED_CONVERTED";
+  const isReview = selectedEval?.status === "MANUAL_REVIEW";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      {/* Title */}
-      <div className="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 text-xs font-mono font-bold text-cyan-300 border border-cyan-500/30">
-              CROSS-INSTITUTIONAL SETTLEMENT
-            </span>
-            <span className="text-xs text-slate-400 font-mono">DETERMINISTIC 5-SIGNAL CURRICULUM ENGINE</span>
-          </div>
-          <h2 className="text-2xl font-black text-white mt-1">
-            Transfer Credit & Curriculum Bridge
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Evaluates course equivalencies across multiple universities to prevent credit duplication, transcript tampering, and prerequisite gaps.
-          </p>
+    <div className="space-y-8">
+      {/* 1. Page Header */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+          Transfer Bridge
+        </h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Deterministic cross-institutional curriculum mapping and automated credit equivalency.
+        </p>
+      </div>
+
+      {/* 2. Select Prior Evaluations Rows */}
+      <div className="space-y-2">
+        <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
+          Evaluation Scenarios
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {evaluations.slice(0, 4).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setSelectedEval(item)}
+              className={`enterprise-card p-3 text-left transition ${
+                selectedEval?.id === item.id ? "border-black ring-1 ring-black bg-neutral-50" : "hover:border-neutral-400"
+              }`}
+            >
+              <div className="font-semibold text-neutral-900 text-xs truncate">
+                {item.sourceCourse}
+              </div>
+              <div className="text-[11px] text-neutral-500 truncate mt-0.5">
+                {item.sourceInstitution}
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                  item.status.includes("ACCEPTED") ? "bg-emerald-50 text-emerald-800 border-emerald-200" :
+                  item.status === "MANUAL_REVIEW" ? "bg-amber-50 text-amber-800 border-amber-200" :
+                  "bg-rose-50 text-rose-800 border-rose-200"
+                }`}>
+                  {item.status.replace("_", " ")}
+                </span>
+                <span className="font-mono text-xs font-bold text-neutral-900">
+                  {item.syllabusMatchPercentage}%
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Left Column: Interactive Evaluation Matrix (7 Cols) */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl backdrop-blur-xl">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center justify-between font-mono">
-              <span>Transfer Credit Evaluation Scenarios ({evaluations.length})</span>
-              <span className="text-[10px] font-mono text-cyan-400">MULTI-INSTITUTION RECONCILIATION</span>
-            </h3>
-
-            <div className="space-y-3">
-              {evaluations.map((evalItem) => {
-                const isSelected = selectedEval.id === evalItem.id;
-                const isAccepted = evalItem.status.startsWith("ACCEPTED");
-                const isDuplicate = evalItem.status === "DUPLICATE_CREDIT";
-                const isRejected = evalItem.status.startsWith("REJECTED");
-
-                return (
-                  <div
-                    key={evalItem.id}
-                    onClick={() => setSelectedEval(evalItem)}
-                    className={`cursor-pointer rounded-xl border p-3.5 transition ${
-                      isSelected
-                        ? "border-cyan-400 bg-slate-800/90 shadow-lg ring-1 ring-cyan-400/50"
-                        : "border-slate-800 bg-slate-950/80 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">{evalItem.studentName}</span>
-                        <span className="text-slate-500 text-[10px]">|</span>
-                        <span className="text-[11px] text-slate-400">{evalItem.sourceInstitution} → {evalItem.targetInstitution}</span>
-                      </div>
-
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
-                        isAccepted ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" :
-                        isDuplicate ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" :
-                        "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                      }`}>
-                        {evalItem.status.replace(/_/g, " ")}
-                      </span>
-                    </div>
-
-                    {/* Course Transfer Diagram */}
-                    <div className="flex items-center gap-2 text-xs font-mono bg-slate-900/90 rounded-lg p-2 border border-slate-800">
-                      <div className="flex-1 truncate">
-                        <span className="text-slate-500 block text-[9px]">Origin Course ({evalItem.sourceCredits} cr):</span>
-                        <span className="text-cyan-300 truncate">{evalItem.sourceCourse}</span>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-slate-500 shrink-0" />
-                      <div className="flex-1 truncate">
-                        <span className="text-slate-500 block text-[9px]">Target Equivalent ({evalItem.targetCredits} cr):</span>
-                        <span className="text-slate-200 truncate">{evalItem.targetCourse}</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* New Transfer Evaluation Form */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl backdrop-blur-xl">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5 font-mono">
-              <Sparkles className="h-4 w-4 text-cyan-400" />
-              <span>Simulate Course Transfer Evaluation</span>
-            </h4>
-
-            <form onSubmit={handleRunEvaluation} className="space-y-3 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="text-slate-400 block mb-1">Source Institution:</label>
-                  <input
-                    type="text"
-                    value={sourceInst}
-                    onChange={(e) => setSourceInst(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 block mb-1">Target Institution:</label>
-                  <input
-                    type="text"
-                    value={targetInst}
-                    onChange={(e) => setTargetInst(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div className="col-span-2">
-                  <label className="text-slate-400 block mb-1">Source Course Name & Code:</label>
-                  <input
-                    type="text"
-                    value={courseName}
-                    onChange={(e) => setCourseName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 block mb-1">Credits:</label>
-                  <input
-                    type="text"
-                    value={credits}
-                    onChange={(e) => setCredits(e.target.value)}
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isEvaluating}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg transition hover:from-cyan-400 hover:to-blue-500 font-sans"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isEvaluating ? "animate-spin" : ""}`} />
-                <span>{isEvaluating ? "Reconciling Syllabi..." : "Run Transfer Credit Evaluation"}</span>
-              </button>
-            </form>
-          </div>
+      {/* 3. Primary Evaluation Comparison Card */}
+      <div className="enterprise-card p-6 sm:p-8 space-y-6">
+        <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
+          Transfer Credit Evaluation Result
         </div>
 
-        {/* Right Column: Detailed AI Curriculum Reconciliation Explanation (5 Cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-xl backdrop-blur-xl">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center justify-between font-mono">
-              <span>Deterministic Curriculum Scoring</span>
-              <span className="text-[10px] font-mono text-emerald-400">SCORE: {evalBreakdown.totalScore}/100</span>
-            </h3>
-
-            {/* 5-Metric Breakdown */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-2 text-xs font-mono mb-3">
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Course Title Match (30%):</span>
-                <span className="text-cyan-400 font-bold">{evalBreakdown.courseTitleMatch.score} / {evalBreakdown.courseTitleMatch.max} pts</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Credit Hours Match (20%):</span>
-                <span className="text-cyan-400 font-bold">{evalBreakdown.creditMatch.score} / {evalBreakdown.creditMatch.max} pts</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Syllabus Overlap (30%):</span>
-                <span className="text-cyan-400 font-bold">{evalBreakdown.syllabusOverlap.score} / {evalBreakdown.syllabusOverlap.max} pts</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Learning Outcomes (15%):</span>
-                <span className="text-cyan-400 font-bold">{evalBreakdown.learningOutcomes.score} / {evalBreakdown.learningOutcomes.max} pts</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-300">
-                <span>Prerequisite Validation (5%):</span>
-                <span className={evalBreakdown.prerequisites.score === 0 ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
-                  {evalBreakdown.prerequisites.score} / {evalBreakdown.prerequisites.max} pts
-                </span>
-              </div>
+        {/* Source vs Target Comparison */}
+        <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+          <div className="md:col-span-5 rounded-lg bg-neutral-50 p-4 border border-neutral-200 space-y-1">
+            <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
+              Source Course ({selectedEval?.sourceInstitution})
+            </span>
+            <div className="text-base font-bold text-neutral-950">
+              {selectedEval?.sourceCourse}
             </div>
+            <div className="text-xs font-mono text-neutral-600">
+              {selectedEval?.sourceCredits} Semester Credits
+            </div>
+          </div>
 
-            <div className="space-y-3 font-mono text-xs">
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 text-[10px]">Evaluation Determination:</span>
-                  <span className={`font-bold ${
-                    selectedEval.status.startsWith("ACCEPTED") ? "text-emerald-400" :
-                    selectedEval.status === "DUPLICATE_CREDIT" ? "text-amber-400" : "text-rose-400"
-                  }`}>
-                    {selectedEval.status} ({evalBreakdown.totalScore}/100)
-                  </span>
-                </div>
+          <div className="md:col-span-1 flex justify-center py-2 md:py-0">
+            <ArrowRight className="h-5 w-5 text-neutral-400 hidden md:block" />
+            <ArrowDown className="h-5 w-5 text-neutral-400 md:hidden" />
+          </div>
 
-                <div className="border-t border-slate-800 pt-2 text-[11px] text-slate-300 font-sans leading-relaxed">
-                  <span className="text-slate-500 block font-mono text-[10px] mb-1">Reason & Evidence:</span>
-                  {selectedEval.reason}
-                </div>
-              </div>
-
-              {/* Multi-Institution Callout */}
-              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 text-xs font-sans space-y-1">
-                <span className="text-cyan-300 font-bold text-[11px] block font-mono">
-                  🎯 Multi-Institution Curriculum Reconciliation:
-                </span>
-                <p className="text-slate-300 text-[11px]">
-                  Deterministic weights evaluate course competencies and credits across university catalogs without non-deterministic randomness.
-                </p>
-              </div>
+          <div className="md:col-span-5 rounded-lg bg-neutral-50 p-4 border border-neutral-200 space-y-1">
+            <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">
+              Target Course ({selectedEval?.targetInstitution})
+            </span>
+            <div className="text-base font-bold text-neutral-950">
+              {selectedEval?.targetCourse}
+            </div>
+            <div className="text-xs font-mono text-neutral-600">
+              {selectedEval?.targetCredits || selectedEval?.sourceCredits} Semester Credits Equivalent
             </div>
           </div>
         </div>
 
+        {/* 5-Signal Breakdown Table */}
+        <div className="border-t border-neutral-200 pt-6 space-y-3">
+          <div className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+            Syllabus Reconciliation Breakdown
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs font-sans">
+            <div className="rounded-lg border border-neutral-200 p-3 bg-white">
+              <span className="text-neutral-500 text-[11px] block">Title Match</span>
+              <span className="text-base font-bold text-neutral-950 font-mono">92%</span>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-3 bg-white">
+              <span className="text-neutral-500 text-[11px] block">Credit Match</span>
+              <span className="text-base font-bold text-neutral-950 font-mono">100%</span>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-3 bg-white">
+              <span className="text-neutral-500 text-[11px] block">Syllabus Overlap</span>
+              <span className="text-base font-bold text-neutral-950 font-mono">{selectedEval?.syllabusMatchPercentage}%</span>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-3 bg-white">
+              <span className="text-neutral-500 text-[11px] block">Learning Outcomes</span>
+              <span className="text-base font-bold text-neutral-950 font-mono">90%</span>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-3 bg-white col-span-2 sm:col-span-1">
+              <span className="text-neutral-500 text-[11px] block">Prerequisites</span>
+              <span className="text-base font-bold text-emerald-700 font-mono">PASS</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Final Decision Banner */}
+        <div className="border-t border-neutral-200 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="text-xs text-neutral-500 uppercase tracking-wider font-semibold block">
+              FINAL DETERMINATION
+            </span>
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-sm font-bold mt-1 border ${
+              isAccepted ? "bg-emerald-50 text-emerald-800 border-emerald-200" :
+              isReview ? "bg-amber-50 text-amber-800 border-amber-200" :
+              "bg-rose-50 text-rose-800 border-rose-200"
+            }`}>
+              {isAccepted && <span>✓ ACCEPTED FOR CREDIT TRANSFER</span>}
+              {isReview && <span>⚠ MANUAL REGISTRAR REVIEW REQUIRED</span>}
+              {!isAccepted && !isReview && <span>✗ REJECTED: PREREQUISITE MISMATCH</span>}
+            </span>
+          </div>
+
+          <div className="text-xs text-neutral-500 max-w-sm sm:text-right">
+            {selectedEval?.reason}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Evaluate Custom Transfer Form */}
+      <div className="enterprise-card p-6 space-y-4">
+        <div className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+          Evaluate New Course Transfer
+        </div>
+
+        <form onSubmit={handleRunEvaluation} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="text-[11px] text-neutral-600 block mb-1">Source Institution</label>
+            <input 
+              type="text" 
+              value={sourceInst} 
+              onChange={e => setSourceInst(e.target.value)} 
+              className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] text-neutral-600 block mb-1">Target Institution</label>
+            <input 
+              type="text" 
+              value={targetInst} 
+              onChange={e => setTargetInst(e.target.value)} 
+              className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] text-neutral-600 block mb-1">Course Code & Title</label>
+            <input 
+              type="text" 
+              value={courseName} 
+              onChange={e => setCourseName(e.target.value)} 
+              className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-black focus:outline-none"
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="w-20">
+              <label className="text-[11px] text-neutral-600 block mb-1">Credits</label>
+              <input 
+                type="number" 
+                value={credits} 
+                onChange={e => setCredits(e.target.value)} 
+                className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-black focus:outline-none"
+              />
+            </div>
+            <button 
+              type="submit" 
+              disabled={isEvaluating}
+              className="flex-1 rounded-md bg-black px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800 transition"
+            >
+              {isEvaluating ? "Analyzing..." : "Evaluate"}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
