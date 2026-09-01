@@ -220,6 +220,12 @@ export function initializeSeedCredentials() {
   const elenaTree = buildMerkleTree([elenaCanonicalHash, sha256('POLY-LEAF-2')]);
   const elenaMerkleProof = getMerkleProof(elenaTree.levels, 0);
 
+  // Registered Document Fingerprints (SHA-256 of official document byte stream)
+  const taylorDocumentHash = sha256(`OFFICIAL_DOCUMENT_BUFFER_NIT_2024_TAYLOR_SMITH_VM-DEMO-001`);
+  const alexDocumentHash = sha256(`OFFICIAL_DOCUMENT_BUFFER_MTU_2023_ALEX_MILLER_VM-DEMO-002`);
+  const jordanDocumentHash = sha256(`OFFICIAL_DOCUMENT_BUFFER_ASU_2022_JORDAN_LEE_VM-DEMO-003`);
+  const elenaDocumentHash = sha256(`OFFICIAL_DOCUMENT_BUFFER_POLY_2024_ELENA_ROSTOVA_VM-DEMO-004`);
+
   return [
     {
       id: 'cred-taylor',
@@ -238,6 +244,7 @@ export function initializeSeedCredentials() {
       honors: 'Summa Cum Laude',
       serialNumber: 'NIT-2024-BSCS-88914',
       canonicalHash: taylorCanonicalHash,
+      documentHash: taylorDocumentHash,
       merkleRoot: northstarTree.root,
       merkleProof: taylorMerkleProof,
       ipfsCid: 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi',
@@ -281,6 +288,7 @@ export function initializeSeedCredentials() {
       honors: 'Departmental Honors (Fabricated)',
       serialNumber: 'MTU-2023-BSSE-44102',
       canonicalHash: alexRegisteredHash,
+      documentHash: alexDocumentHash,
       merkleRoot: meridianTree.root,
       merkleProof: alexMerkleProof,
       ipfsCid: 'bafybeicgdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzzz',
@@ -328,6 +336,7 @@ export function initializeSeedCredentials() {
       honors: 'Revoked by Disciplinary Board',
       serialNumber: 'ASU-2022-BAEC-90182',
       canonicalHash: jordanCanonicalHash,
+      documentHash: jordanDocumentHash,
       merkleRoot: auraTree.root,
       merkleProof: jordanMerkleProof,
       ipfsCid: 'bafybeihgdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fb123',
@@ -372,6 +381,7 @@ export function initializeSeedCredentials() {
       honors: 'Inter-University Scholar',
       serialNumber: 'POLY-MESH-2024-9981',
       canonicalHash: elenaCanonicalHash,
+      documentHash: elenaDocumentHash,
       merkleRoot: elenaTree.root,
       merkleProof: elenaMerkleProof,
       ipfsCid: 'bafybeimulti5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fb999',

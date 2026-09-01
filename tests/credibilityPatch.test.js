@@ -8,9 +8,8 @@ console.log('\n--- Running 100/100 Technical Credibility & Determinism Tests (A-
 
 // Test A: Upload / Verification Result Does NOT Change by Filename
 {
-  // Test with original content buffer containing Taylor Smith
-  const content = JSON.stringify({ credentialId: 'VM-DEMO-001', studentName: 'Taylor Smith' });
-  const hash = sha256(content);
+  const authenticCred = await db.getCredential('VM-DEMO-001');
+  const hash = authenticCred.documentHash;
 
   const result1 = await verifyCredentialRecord({
     credentialId: 'VM-DEMO-001',

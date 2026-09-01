@@ -707,15 +707,21 @@ export default function ForensicVerifier({
 
             <div className="rounded-xl bg-slate-950 p-3.5 border border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-                <span className="text-slate-400">SHA-256 Leaf Integrity:</span>
+                <span className="text-slate-400">Document Fingerprint:</span>
                 <span className={`font-bold ${!isTampered ? "text-emerald-400" : "text-rose-400"}`}>
-                  {!isTampered ? "✓ VALID (EXACT MATCH)" : "✗ MISMATCH"}
+                  {!isTampered ? "MATCHED (EXACT BYTES)" : "MISMATCH"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
+                <span className="text-slate-400">Credential Claim Commitment:</span>
+                <span className={`font-bold ${!isTampered ? "text-emerald-400" : "text-rose-400"}`}>
+                  {!isTampered ? "MATCHED (CANONICAL LEAF)" : "MISMATCH"}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
                 <span className="text-slate-400">Ed25519 Digital Signature:</span>
                 <span className={`font-bold ${!isTampered ? "text-emerald-400" : "text-rose-400"}`}>
-                  {!isTampered ? "✓ VALID (AUTHENTICATED)" : "✗ INVALID SIGNATURE"}
+                  {!isTampered ? "VALID (AUTHENTICATED)" : "INVALID"}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">

@@ -57,6 +57,15 @@ class CredentialRepository {
         this.credentials.set(cred.credentialId, storedCred);
       }
 
+      // Index Document Fingerprints
+      if (cred.documentHash) {
+        this.documents.set(cred.documentHash, {
+          credentialId: cred.credentialId,
+          documentHash: cred.documentHash,
+          fileName: `${cred.credentialId}_official.pdf`
+        });
+      }
+
       // Index Merkle records
       if (cred.merkleRoot) {
         this.merkleRoots.set(cred.merkleRoot, {

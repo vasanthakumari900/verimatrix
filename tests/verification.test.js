@@ -13,6 +13,10 @@ console.log('\n--- Running Credential Verification Pipeline Tests ---');
   assert.strictEqual(result.data.evidence.cryptoMatch, 'PASSED');
   assert.strictEqual(result.data.evidence.merkleInclusion, 'MERKLE_PROOF_VALID');
   assert.strictEqual(result.data.evidence.merkleStatus, 'MERKLE_PROOF_VALID');
+  assert.strictEqual(result.data.evidence.documentFingerprint.status, 'MATCHED');
+  assert.strictEqual(result.data.evidence.credentialCommitment.status, 'MATCHED');
+  assert.strictEqual(result.data.evidence.signature.status, 'VALID');
+  assert.strictEqual(result.data.evidence.merkle.status, 'MERKLE_PROOF_VALID');
   assert.strictEqual(result.data.evidence.revocationStatus, 'ACTIVE');
 
   // Verify standardized 6-signal schema: { signal, weight, maxScore, score, status, evidence, detail }

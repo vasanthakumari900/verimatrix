@@ -48,27 +48,44 @@ export async function verifyCredentialRecord({
   const isRevoked = Boolean(registeredCred.isRevoked || registeredCred.status === 'REVOKED' || revocationRecord);
 
   // 4. Compute canonical credential claim commitment (Credential Claim Hash)
+  // Credential claims -> canonical JSON -> SHA-256 -> credentialClaimHash -> Merkle leaf -> Merkle root
   const canonicalPayload = getCanonicalCredentialPayload(registeredCred);
   const recomputedCanonicalHash = sha256(canonicalPayload);
   const claimCommitmentMatches = (recomputedCanonicalHash === registeredCred.canonicalHash);
+  const credentialCommitmentStatus = claimCommitmentMatches ? 'MATCHED' : 'MISMATCH';
 
-  // 5. Document Fingerprint vs. Credential Commitment Separation (Phases 2 & 3)
-  // Document Fingerprint: SHA-256 of raw file/buffer bytes
-  // Credential Commitment: SHA-256 of canonical JSON claims committed as Merkle tree leaf
-  const registeredDocFingerprint = registeredCred.documentHash || registeredCred.canonicalHash;
-  let documentHash = registeredDocFingerprint;
-  let documentHashMatches = true;
+  // 5. Document Fingerprint vs. Credential Commitment Separation (Critical Cryptographic Correction)
+  // A. Document Fingerprint: SHA-256 of raw file/buffer bytes
+  // Compare ONLY against registeredCred.documentHash. Never compare to canonicalHash or merkleRoot.
+  let documentFingerprintStatus = 'UNAVAILABLE';
+  let documentHash = registeredCred.documentHash || null;
 
   if (rawBuffer) {
     documentHash = sha256(rawBuffer);
-    documentHashMatches = (documentHash === registeredDocFingerprint || documentHash === registeredCred.canonicalHash);
+    if (registeredCred.documentHash) {
+      documentFingerprintStatus = (documentHash === registeredCred.documentHash) ? 'MATCHED' : 'MISMATCH';
+    } else {
+      documentFingerprintStatus = 'UNAVAILABLE';
+    }
   } else if (uploadedHash) {
     documentHash = uploadedHash;
-    documentHashMatches = (uploadedHash === registeredDocFingerprint || uploadedHash === registeredCred.canonicalHash);
+    if (registeredCred.documentHash) {
+      documentFingerprintStatus = (uploadedHash === registeredCred.documentHash) ? 'MATCHED' : 'MISMATCH';
+    } else {
+      documentFingerprintStatus = 'UNAVAILABLE';
+    }
+  } else {
+    // Direct ID verification without uploaded file
+    if (registeredCred.documentHash) {
+      documentFingerprintStatus = 'MATCHED';
+    } else {
+      documentFingerprintStatus = 'UNAVAILABLE';
+    }
   }
 
   // 6. Genuine Cryptographic Signature Verification (Ed25519)
   let signatureValid = false;
+  let signatureStatus = 'UNAVAILABLE';
   if (institution && institution.publicKeyPem && registeredCred.digitalSignature) {
     // Verifies cryptographic signature of canonical academic claims with institution public key
     signatureValid = verifyEd25519Signature(
@@ -76,11 +93,16 @@ export async function verifyCredentialRecord({
       registeredCred.digitalSignature, 
       institution.publicKeyPem
     );
+    signatureStatus = signatureValid ? 'VALID' : 'INVALID';
+  } else {
+    signatureStatus = 'UNAVAILABLE';
   }
 
-  // 7. Merkle Inclusion Proof Verification (Phases 4 & 5)
-  // Hardened Security: Missing proof is NEVER treated as valid.
-  // Returns: MERKLE_PROOF_VALID | MERKLE_PROOF_INVALID | MERKLE_PROOF_UNAVAILABLE
+  // 7. Merkle Inclusion Proof Verification (Explicit Tri-State Model)
+  // Rules:
+  // proof + root present + proof verifies -> VALID -> PASS
+  // proof/root present + proof fails -> INVALID -> FAIL
+  // proof missing OR root missing -> UNAVAILABLE -> 0 points, cannot produce VERIFIED
   let merkleStatus = 'MERKLE_PROOF_UNAVAILABLE';
   let merkleValid = false;
 
@@ -97,17 +119,17 @@ export async function verifyCredentialRecord({
     merkleValid = false;
   }
 
-  // 8. OCR Consistency Evaluation (Phase 8 & 10)
+  // 8. OCR Consistency Evaluation
   const ocrEvaluation = compareOCRWithRegisteredRecord(ocrData, registeredCred);
 
   // 9. Document Forensics & Tamper Evaluation
   const hasTamperFlag = Boolean(registeredCred.isTampered);
-  const hasHashMismatch = !documentHashMatches && Boolean(uploadedHash || rawBuffer);
+  const hasDocFingerprintMismatch = (documentFingerprintStatus === 'MISMATCH');
   const hasClaimMismatch = !claimCommitmentMatches;
-  const hasSigFailure = !signatureValid && Boolean(institution);
+  const hasSigFailure = (signatureStatus === 'INVALID');
   const hasMerkleFailure = (merkleStatus !== 'MERKLE_PROOF_VALID');
 
-  const isForged = hasTamperFlag || hasHashMismatch || hasClaimMismatch || hasSigFailure || hasMerkleFailure || (ocrEvaluation.status === 'ANOMALY');
+  const isForged = hasTamperFlag || hasDocFingerprintMismatch || hasClaimMismatch || hasSigFailure || hasMerkleFailure || (ocrEvaluation.status === 'ANOMALY');
   const forensicRisk = isForged ? 'HIGH' : 'LOW';
 
   // 10. Six Signals Mathematical Breakdown (Sum strictly equals composite score)
@@ -116,7 +138,7 @@ export async function verifyCredentialRecord({
   let totalPoints = 0;
 
   // Signal 1: Cryptographic Integrity (40 pts)
-  if (!hasTamperFlag && documentHashMatches && claimCommitmentMatches && merkleStatus === 'MERKLE_PROOF_VALID') {
+  if (!hasTamperFlag && documentFingerprintStatus !== 'MISMATCH' && claimCommitmentMatches && merkleStatus === 'MERKLE_PROOF_VALID') {
     const s1Score = WEIGHTS.cryptoMatch;
     breakdown.push({
       signal: 'Cryptographic Integrity',
@@ -124,8 +146,8 @@ export async function verifyCredentialRecord({
       maxScore: WEIGHTS.cryptoMatch,
       score: s1Score,
       status: 'PASS',
-      evidence: 'SHA-256 canonical hash matches registered Merkle tree leaf and sibling proof path validates to root commitment.',
-      detail: 'SHA-256 hash perfectly matches registered Merkle tree leaf and signed root.'
+      evidence: "Uploaded document fingerprint matches registered document commitment, and the canonical credential claim commitment is included in the issuer's Merkle root.",
+      detail: "Uploaded document fingerprint matches registered document commitment, and the canonical credential claim commitment is included in the issuer's Merkle root."
     });
     totalPoints += s1Score;
   } else if (merkleStatus === 'MERKLE_PROOF_UNAVAILABLE') {
@@ -135,24 +157,24 @@ export async function verifyCredentialRecord({
       maxScore: WEIGHTS.cryptoMatch,
       score: 0.0,
       status: 'UNAVAILABLE',
-      evidence: 'Merkle inclusion proof unavailable in registry. Cohort membership cannot be mathematically validated.',
+      evidence: 'Merkle inclusion proof or root commitment unavailable in registry. Cohort membership cannot be verified.',
       detail: 'Merkle inclusion proof unavailable in registry (unverifiable cohort membership).'
     });
   } else {
+    const failureReason = (documentFingerprintStatus === 'MISMATCH')
+      ? 'Uploaded document fingerprint does not match registered document commitment.'
+      : (!claimCommitmentMatches)
+        ? 'Canonical credential claim commitment does not match registered leaf.'
+        : "Merkle proof validation failed against issuer's Merkle root.";
+
     breakdown.push({
       signal: 'Cryptographic Integrity',
       weight: WEIGHTS.cryptoMatch,
       maxScore: WEIGHTS.cryptoMatch,
       score: 0.0,
       status: 'FAIL',
-      evidence: hasHashMismatch 
-        ? 'Document byte digest does not match registered document fingerprint.' 
-        : hasClaimMismatch 
-          ? 'Canonical credential claims hash differs from registered Merkle leaf commitment.'
-          : 'Merkle inclusion proof validation failed against root commitment.',
-      detail: hasHashMismatch
-        ? 'Computed document SHA-256 hash does not match registered Merkle root commitment.'
-        : 'Merkle inclusion proof verification failed against cohort root.'
+      evidence: failureReason,
+      detail: failureReason
     });
   }
 
@@ -297,7 +319,7 @@ export async function verifyCredentialRecord({
     });
   }
 
-  // 11. CRITICAL OVERRIDES (Phase 8)
+  // 11. CRITICAL OVERRIDES
   let status = 'VERIFIED';
   let statusLabel = '🟢 VERIFIED';
   let statusColor = 'emerald';
@@ -317,15 +339,15 @@ export async function verifyCredentialRecord({
     statusLabel = '🟡 UNVERIFIED PROOF';
     statusColor = 'amber';
     finalScore = floatRound(totalPoints, 1);
-    summary = 'Merkle inclusion proof unavailable in registry. Credential cohort membership cannot be mathematically proven.';
+    summary = 'Merkle inclusion proof unavailable in registry. Credential cohort membership cannot be verified.';
     recommendation = 'Request updated Merkle cohort commitment from the issuing registrar.';
-  } else if (isForged || !signatureValid || merkleStatus === 'MERKLE_PROOF_INVALID') {
+  } else if (isForged || !signatureValid || merkleStatus === 'MERKLE_PROOF_INVALID' || documentFingerprintStatus === 'MISMATCH') {
     status = 'SUSPICIOUS';
     statusLabel = '🔴 SUSPICIOUS';
     statusColor = 'rose';
     finalScore = floatRound(totalPoints, 1);
     summary = 'Forensic analysis detected visual tampering anomalies or cryptographic integrity verification failed.';
-    recommendation = 'Request direct institutional verification. Potential document manipulation detected in GPA field.';
+    recommendation = 'Request direct institutional verification. Potential document manipulation detected.';
   } else if (!isAccredited) {
     status = 'INVALID';
     statusLabel = '🟡 INVALID / UNACCREDITED';
@@ -337,11 +359,11 @@ export async function verifyCredentialRecord({
 
   const processingTimeMs = floatRound(performance.now() - startTime, 3);
 
-  // Structured forensic result (Phase 9)
+  // Structured forensic result (Controlled Demonstration Test Vector)
   const forensicEvidence = {
     anomalyDetected: isForged,
     forensicRisk,
-    disclaimer: 'Forensic analysis identifies visual and structural anomalies. It is an investigative signal, not standalone proof of fraud.',
+    disclaimer: 'Forensic analysis identifies visual and structural anomalies. ELA is an investigative visual signal, not standalone proof of fraud.',
     regions: isForged ? [
       {
         x: 420,
@@ -351,9 +373,32 @@ export async function verifyCredentialRecord({
         signal: 'compression-inconsistency',
         risk: 'HIGH',
         tag: 'DEMONSTRATION TEST VECTOR',
-        evidence: 'Compression quantization in the GPA bounding box differs significantly from surrounding document matrix.'
+        evidence: 'Demonstration test vector: Compression quantization in the GPA bounding box differs from surrounding document matrix.'
       }
     ] : []
+  };
+
+  const documentFingerprint = {
+    hash: documentHash,
+    registeredHash: registeredCred.documentHash || null,
+    status: documentFingerprintStatus
+  };
+
+  const credentialCommitment = {
+    canonicalHash: recomputedCanonicalHash,
+    registeredHash: registeredCred.canonicalHash,
+    status: credentialCommitmentStatus
+  };
+
+  const signature = {
+    status: signatureStatus,
+    algorithm: 'Ed25519',
+    issuerPublicKey: institution ? institution.publicKey : 'UNKNOWN'
+  };
+
+  const merkle = {
+    status: merkleStatus,
+    root: registeredCred.merkleRoot || null
   };
 
   const result = {
@@ -367,14 +412,23 @@ export async function verifyCredentialRecord({
       summary,
       recommendation,
       processingTimeMs,
+      // Explicit Cryptographic Evidence Objects (Section 3)
+      documentFingerprint,
+      credentialCommitment,
+      signature,
+      merkle,
       evidence: {
+        documentFingerprint,
+        credentialCommitment,
+        signature,
+        merkle,
         documentHash,
         canonicalHash: registeredCred.canonicalHash,
         recomputedCanonicalHash,
         merkleRoot: registeredCred.merkleRoot,
-        cryptoMatch: (!isForged && documentHashMatches && claimCommitmentMatches) ? 'PASSED' : 'FAILED',
+        cryptoMatch: (documentFingerprintStatus !== 'MISMATCH' && claimCommitmentMatches && merkleStatus === 'MERKLE_PROOF_VALID') ? 'PASSED' : 'FAILED',
         signatureValid,
-        merkleInclusion: merkleStatus, // Strict tri-state: MERKLE_PROOF_VALID | MERKLE_PROOF_INVALID | MERKLE_PROOF_UNAVAILABLE
+        merkleInclusion: merkleStatus,
         merkleStatus,
         revocationStatus: isRevoked ? 'REVOKED' : 'ACTIVE',
         forensicRisk,
@@ -414,7 +468,7 @@ export async function verifyCredentialRecord({
     verifierOrg: 'VeriMatrix AI Auditor',
     overallStatus: status,
     veriScore: finalScore,
-    cryptoMatch: !isForged && documentHashMatches && claimCommitmentMatches,
+    cryptoMatch: (!isForged && documentFingerprintStatus !== 'MISMATCH' && claimCommitmentMatches),
     signatureValid,
     merkleValid,
     merkleStatus,

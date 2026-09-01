@@ -92,7 +92,7 @@ export default function VeriCopilot() {
         responseText = "Error Level Analysis (ELA) identifies visual and structural anomalies by examining JPEG/PDF compression error rates. When an image is modified in an editor, the altered pixels undergo a new compression cycle, resulting in a different error profile than the untouched background.\n\nVeriMatrix re-compresses the image and displays the quantization differential as a **real-time forensic heatmap**, pinpointing spliced seals or altered text.";
         responseSource = "SYSTEM-GENERATED EXPLANATION";
       } else if (lower.includes("selective disclosure") || lower.includes("privacy")) {
-        responseText = "Selective Disclosure allows students to prove qualification conditions (e.g. *'Cumulative GPA >= 3.5'* or *'Degree == B.S. Computer Science'*) without exposing private course grades, birth dates, or non-major coursework to verifiers.\n\nThe employer receives mathematical certainty that the requirement is satisfied while student privacy is preserved.";
+        responseText = "Selective Disclosure allows students to prove qualification conditions (e.g. *'Cumulative GPA >= 3.5'* or *'Degree == B.S. Computer Science'*) without exposing private course grades, birth dates, or non-major coursework to verifiers.\n\nThe employer receives cryptographic proof that the requirement is satisfied while student privacy is preserved.";
         responseSource = "SYSTEM-GENERATED EXPLANATION";
       }
 

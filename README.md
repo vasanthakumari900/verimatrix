@@ -14,7 +14,7 @@
 
 ## 1. Product
 
-**VeriMatrix AI** is an evidence-driven academic credential verification platform. It evaluates the authenticity of academic diplomas, transcripts, and qualifications through mathematical certainty, digital signatures, Merkle inclusion proofs, and pixel-level document forensics—accompanied by explainable, non-autonomous AI reports.
+**VeriMatrix AI** is an evidence-driven academic credential verification platform. It evaluates the authenticity of academic diplomas, transcripts, and qualifications through cryptographically verifiable evidence and deterministic decision rules, digital signatures, Merkle inclusion proofs, and pixel-level document forensics—accompanied by explainable, non-autonomous AI reports.
 
 ---
 
@@ -273,7 +273,7 @@ Base URL: `http://localhost:4000/api`
 | `POST` | `/api/credentials/verify` | Executes deterministic 6-signal verification pipeline. |
 | `POST` | `/api/credentials/upload` | Multipart file upload (PDF/PNG/JPG) with content OCR and hash check. |
 | `POST` | `/api/credentials/revoke` | Records administrative credential nullification. |
-| `GET` | `/api/institutions` | Retrieves accredited universities (private keys strictly stripped). |
+| `GET` | `/api/institutions` | Retrieves demonstration institution registry universities (private keys strictly stripped). |
 | `GET` | `/api/transfer/evaluations`| Retrieves transfer credit reconciliation records. |
 | `POST` | `/api/transfer/evaluate` | Evaluates course equivalence and curriculum matching deterministically. |
 | `GET` | `/api/passport/:id` | Retrieves unified multi-institution student passport. |
